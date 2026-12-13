@@ -1,0 +1,20 @@
+# Creates the three releases once (inbox = upload large files here, videos = finished MP4s, work = stills and timing).
+name: setup
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  releases:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          make() { gh release view "$1" >/dev/null 2>&1 || gh release create "$1" --title "$2" --notes "$3" --prerelease --latest=false; }
+          make inbox "Upload di sini" "Unggah file besar (rekaman suara) sebagai lampiran release ini."
+          make videos "Video jadi" "MP4 hasil render."
+          make work "File kerja" "Still dan timing (boleh dihapus)."

@@ -1,0 +1,122 @@
+# Push a branch video/<name> -> this builds what video/story.json "task" asks for: timing | stills | trial | full.
+# Results are in Releases: "work" (stills, timing) and "videos" (finished MP4). Large voice files go in the release "inbox".
+name: video
+on:
+  push:
+    branches: ["video/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: video-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PLAYWRIGHT_VERSION: "1.63.0"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      task: ${{ steps.job.outputs.task }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch the voice from the inbox release
+        run: |
+          A="$(python3 -I -c 'import json;print(json.load(open("video/story.json")).get("voice_asset") or "")')"
+          if [ -n "$A" ]; then
+            EXT="${A##*.}"; case "$EXT" in mp3|wav|m4a) ;; *) echo "::error::voice_asset must be .mp3, .wav or .m4a"; exit 1;; esac
+            gh release download inbox --repo "$GITHUB_REPOSITORY" --pattern "$A" --output "video/voice.$EXT" --clobber
+          fi
+      - id: job
+        run: |
+          python3 -I -c 'import json;t=json.load(open("video/story.json")).get("task","stills");print("task="+(t if t in ("timing","stills","trial","full") else "invalid"))' >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy
+          npm install -g playwright@$PLAYWRIGHT_VERSION && npx playwright install --with-deps chromium
+          mkdir -p node_modules && ln -sfn "$(npm root -g)/playwright" node_modules/playwright
+      - name: Whisper (only when the word times are not there yet)
+        run: |
+          if [ ! -s video/words.json ] && ls video/voice.* >/dev/null 2>&1; then
+            python3 -m venv --system-site-packages "$HOME/venv" && "$HOME/venv/bin/pip" install -q faster-whisper "av>=12,<14"
+            echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          fi
+      - run: bash tools/ci.sh prep
+      - name: Stills
+        if: steps.job.outputs.task == 'stills'
+        run: bash tools/ci.sh stills
+      - name: Publish to the release "work"
+        if: steps.job.outputs.task == 'stills' || steps.job.outputs.task == 'timing'
+        run: |
+          gh release view work >/dev/null 2>&1 || gh release create work --title "File kerja" --notes "Still dan timing" --prerelease --latest=false
+          N="${GITHUB_REF_NAME#video/}"; N="${N//\//-}_${GITHUB_RUN_NUMBER}"
+          mkdir -p pub
+          [ -s video/words.json ] && cp video/words.json "pub/${N}_words.json"
+          for f in out/*_stills.jpg; do [ -f "$f" ] && cp "$f" "pub/${N}_stills.jpg"; done
+          gh release upload work pub/* --clobber
+          for f in pub/*; do echo "https://github.com/$GITHUB_REPOSITORY/releases/download/work/$(basename "$f")" | tee -a "$GITHUB_STEP_SUMMARY"; done
+      - id: plan
+        if: steps.job.outputs.task == 'trial' || steps.job.outputs.task == 'full'
+        run: |
+          TOTAL=$(bash tools/ci.sh info | sed -n 's/^total=//p')
+          [ "${{ steps.job.outputs.task }}" = trial ] && [ "$TOTAL" -gt 60 ] && TOTAL=60
+          python3 -I -c 'import json,sys;t=int(sys.argv[1]);c=max(1,(t+19)//20);print("matrix="+json.dumps({"include":[{"i":i,"a":a,"b":min(t,a+c)-1} for i,a in enumerate(range(0,t,c))]}))' "$TOTAL" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.matrix != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: prep
+          path: |
+            video
+            out/mix_final.wav
+          retention-days: 1
+  render:
+    needs: prep
+    if: needs.prep.outputs.matrix != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with: { name: prep }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Tools
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+          npm install -g playwright@$PLAYWRIGHT_VERSION && npx playwright install --with-deps chromium
+          mkdir -p node_modules && ln -sfn "$(npm root -g)/playwright" node_modules/playwright
+      - run: bash tools/ci.sh render ${{ matrix.a }} ${{ matrix.b }} ${{ matrix.i }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chunk-${{ matrix.i }}
+          path: out/chunks/*.mp4
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+  stitch:
+    needs: [prep, render]
+    if: needs.prep.outputs.matrix != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with: { name: prep }
+      - uses: actions/download-artifact@v8
+        with: { pattern: chunk-*, path: out/chunks, merge-multiple: true }
+      - name: Stitch and publish
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          bash tools/ci.sh stitch
+          if [ "${{ needs.prep.outputs.task }}" = trial ]; then TAG=work; else TAG=videos; fi
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --title "$TAG" --notes "Dibuat oleh workflow video" --prerelease --latest=false
+          FILES="$(ls out/*.mp4 out/*_qa.jpg out/*_qa.txt)"
+          gh release upload $TAG $FILES --clobber
+          for f in $FILES; do echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$f")" | tee -a "$GITHUB_STEP_SUMMARY"; done

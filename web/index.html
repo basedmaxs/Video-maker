@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Archivo;src:url(/web/fonts/ArchivoBlack-Regular.ttf)}body{margin:0;background:#000}canvas{width:360px;height:640px}</style>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="importmap">{"imports":{"three":"/web/vendor/three.module.js","postprocessing":"/web/vendor/postprocessing.js"}}</script>
+<script type="module">import { load } from "/web/engine/stage.js"; load().then((s) => { window.story = s; }).catch((e) => { window.loadError = String(e.stack || e); });</script>
