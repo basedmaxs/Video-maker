@@ -1,5 +1,5 @@
 {
- "title": "lonceng-desa", "task": "stills", "lang": "id", "stills": "45,150,250,345", "fps": 30, "seed": 3, "music_level": -15,
+ "title": "uji-pipeline", "task": "full", "lang": "id", "stills": "45,150,250,345", "fps": 30, "seed": 3, "music_level": -15,
  "cast": {
   "lurah": {"shirt":"kebaya","color":"#7a2d6c","accent":"#f3dca0","hat":"blangkon","hatColor":"#5a3420","beard":"kumis","scale":1.06},
   "sari": {"shirt":"lurik","color":"#2f9e8f","accent":"#1f7268","hair":"kuncir","scale":0.92},
