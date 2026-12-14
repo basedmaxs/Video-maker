@@ -37,40 +37,76 @@ def ease(k):
     return k * k * (3 - 2 * k)
 
 
+def smooth(steps, t, default, length):
+    """value that changes at the given times: (previous, current, progress 0..1 of the change)"""
+    prev = cur = default
+    at = -1e9
+    for when, value in steps:
+        if t >= when and value != cur:
+            prev, cur, at = cur, value, when
+    return prev, cur, clamp((t - at) / length)
+
+
 def actor_state(a, t, i, words, T):
-    """where an actor is and what it does at shot time t (T = video time)"""
-    s = dict(expr=a.get("expr", "datar"), pose=a.get("pose", "santai"), look=a.get("look", 0.0), item=a.get("item"), itemL=a.get("itemL"), sit=bool(a.get("sit")), walk=None)
-    x, y, z, sy = a.get("x", 0.0), a.get("y", 0.0), a.get("z", 0.0), 1.0
-    for b in a.get("beats", []):
+    """where an actor is and what it does at shot time t (T = video time). Returns state, position, (sx, sy), roll"""
+    beats = sorted(a.get("beats", []), key=lambda b: b["at"])
+    s = dict(expr=a.get("expr", "datar"), item=a.get("item"), itemL=a.get("itemL"), sit=bool(a.get("sit")), walk=None)
+    x, y, z, sy, air = a.get("x", 0.0), a.get("y", 0.0), a.get("z", 0.0), 1.0, 0.0
+    gesture = {k: (a[k], 0.0) for k in ("head", "body") if a.get(k)}
+    fall = None
+    for b in beats:
         if t >= b["at"]:
-            s.update({k: v for k, v in b.items() if k in ("expr", "pose", "look", "item", "itemL", "sit", "tilt")})
-    for b in a.get("beats", []):  # anticipation before the beat, squash and stretch after it
-        d = t - b["at"]
+            s.update({k: v for k, v in b.items() if k in ("expr", "item", "itemL", "sit", "tilt")})
+            for k in ("head", "body"):
+                if k in b:
+                    gesture[k] = (b[k], b["at"])
+            if b.get("fall"):
+                fall = b["at"]
+        d = t - b["at"]  # anticipation before the beat, squash and stretch after it
         if -0.12 < d < 0:
             sy *= 1 - 0.07 * ((d + 0.12) / 0.12)
         elif 0 <= d < 0.8:
             sy *= 1 + 0.1 * math.sin(d * 17) * math.exp(-d * 7)
             if b.get("jump") and d < 0.4:
-                y += math.sin(d / 0.4 * math.pi) * 0.3
+                air = math.sin(d / 0.4 * math.pi)
+                y += air * 0.32
+    prev, pose, mix = smooth([(b["at"], b["pose"]) for b in beats if "pose" in b], t, a.get("pose", "santai"), 0.26)
+    s.update(pose=pose)
+    if mix < 1:
+        s.update({"from": prev, "mix": round(mix, 3)})
+    g0, g1, k = smooth([(b["at"], b["look"]) for b in beats if "look" in b], t, a.get("look", 0.0), 0.3)
+    s["look"] = g0 + (g1 - g0) * ease(k)
+    s["side"] = -1 if a.get("look", a.get("x", 0.0) * -1) < 0 else 1
     if a.get("walk"):
         w = a["walk"]
         k = clamp((t - w["t"][0]) / (w["t"][1] - w["t"][0]))
         x = w["from"][0] + (w["to"][0] - w["from"][0]) * k
         z = w["from"][1] + (w["to"][1] - w["from"][1]) * k
         if 0 < k < 1:
-            s["walk"] = math.hypot(w["to"][0] - w["from"][0], w["to"][1] - w["from"][1]) * k / 0.9
-            s["look"] = math.copysign(0.6, w["to"][0] - w["from"][0])
-    s["t"] = math.floor(T * 15) / 15
+            run = bool(w.get("run"))
+            s["walk"] = math.hypot(w["to"][0] - w["from"][0], w["to"][1] - w["from"][1]) * k / (1.4 if run else 0.9)
+            s["run"] = run
+            s["look"] = math.copysign(0.8, w["to"][0] - w["from"][0])
+    s["t"] = math.floor(T * 15 + 1e-6) / 15
+    for k, (name, at) in gesture.items():
+        if name and name != "none":
+            s[k] = dict(name=name, t=round(max(0.0, t - at), 3))
+    if air:
+        s["air"] = round(air, 3)
     talk = a.get("talk")
     if talk and talk[0] <= t < talk[1]:
         speaking = not words or any(wd["s"] <= T < wd["e"] for wd in words)
         s["talk"] = [0.25, 1.0, 0.5, 1.0, 0.0, 0.75][int(T * 10 + i) % 6] if speaking else 0.0
     bl = (T + rnd(i, 5) * 3) % (2.4 + rnd(i, 7))
     s["blink"] = 0.5 if bl < 0.07 else 1.0 if bl < 0.14 else 0.0
-    sy *= 1 + 0.012 * math.sin(T * 2.6 + i * 1.7)
-    if s["walk"] is None:
-        s["tilt"] = s.get("tilt", 0.0) + math.sin(T * 1.3 + i * 2.1) * 1.4
-    return s, (x, y, z), 1 / math.sqrt(sy), sy
+    if "tilt" in s:
+        s["tilt"] = float(s["tilt"])
+    roll = 0.0
+    if fall is not None:  # topple like a board, one small bounce
+        d = t - fall
+        roll = 86 * min(1.0, (d / 0.38) ** 2) - (7 * math.sin((d - 0.38) / 0.22 * math.pi) if 0.38 < d < 0.6 else 0.0)
+        roll *= -1 if s["side"] > 0 else 1
+    return s, (x, y, z), (1 / math.sqrt(sy), sy), roll
 
 
 def sprite_scale(root, cam_pos, cam_data, size):
@@ -144,7 +180,7 @@ def setup_render(story):
     sc.render.resolution_percentage = int(story.get("scale", 75))
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.compression = 0
-    sc.render.use_persistent_data = True
+    sc.render.use_persistent_data = False  # True keeps old sprite textures on the wrong characters
     sc.view_settings.view_transform = "Standard"
     cy = sc.cycles
     cy.device = "CPU"
@@ -199,12 +235,13 @@ class Shot:
         data.dof.aperture_fstop = spec.get("fstop", 1.4)
         self.env["update"](T)
         for i, (a, c, s) in enumerate(self.actors):
-            state, (x, y, z), sx, sy = actor_state(a, t, i, words, T)
+            state, (x, y, z), (sx, sy), roll = actor_state(a, t, i, words, T)
             c.root.location = P(x, y, z)
             c.root.scale = (s * sx, s * sx, s * sy)
             face_camera(c.root, pos)
             c.pose(state, sprite_scale(c.root, pos, data, s))
             c.shadow.location.z = -y / max(0.1, s * sy)
+            c.card.rotation_euler = (0, math.radians(roll), 0)
         if self.crowd:
             self.crowd(T, pos)
 

@@ -1,5 +1,5 @@
-// One module out of the framework files, untouched on disk: toon.ts (types stripped) + roman.js + cast.js.
-// roman.js and cast.js use toon.ts helpers that it does not export, so they are joined into one scope.
+// One module out of the framework files, untouched on disk: toon.ts (types stripped) + roman.js, then this kit's
+// motion.js, wardrobe.js and cast.js. They use toon.ts helpers that it does not export, so they are joined into one scope.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, join } from "node:path";
@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 export const load = async () => {
   const read = (f) => readFileSync(join(here, f), "utf8");
-  const src = [stripTypeScriptTypes(read("toon.ts")), read("roman.js"), read("cast.js")].join("\n").replace(/^export /gm, "")
+  const src = [stripTypeScriptTypes(read("toon.ts")), read("roman.js"), read("motion.js"), read("wardrobe.js"), read("cast.js")].join("\n").replace(/^export /gm, "")
     + "\nexport { Pen, bodyFront, bodySide, romanFront, drawFigure, fxContact, RIFLEMAN, OFFICER, KID, PARENT, soldier, townsfolk, OUTFITS };\n";
   const out = join(here, "..", "out");
   mkdirSync(out, { recursive: true });

@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNIT = 0.00245                      # metres per design unit: an adult is about 1.9 m tall
 SHEET_W, SHEET_H, BELOW = 1000, 1150, 25   # sprite sheet in design units; BELOW = sheet under the soles
 _server = None
+_serial = 0
 
 
 def server():
@@ -40,12 +41,15 @@ def sprite(job):
     return np.frombuffer(buf, np.uint8).reshape(h, w, 4)
 
 
-def upload(im, rgba):
+def upload(name, rgba):
+    """a new image every time: with persistent data Cycles keeps the pixels of an image it has already loaded"""
+    global _serial
+    _serial += 1
     h, w = rgba.shape[:2]
-    if tuple(im.size) != (w, h):
-        im.scale(w, h)
+    im = bpy.data.images.new(f"{name}_{_serial}", w, h, alpha=True)
     im.pixels.foreach_set((rgba[::-1].astype(np.float32) / 255.0).ravel())
-    im.update()
+    im.pack()
+    return im
 
 
 def quad(name, corners):
@@ -70,10 +74,7 @@ def shadow_mat():
         grey = sprite(dict(kind="shadow", color="#000000"))[..., 0].astype(np.float32)
         rgba = np.zeros((*grey.shape, 4), np.uint8)
         rgba[..., 3] = ((255 - grey) * 0.62).astype(np.uint8)
-        im = bpy.data.images.new("contact", grey.shape[1], grey.shape[0], alpha=True)
-        upload(im, rgba)
-        im.pack()
-        kit._cache["contact"] = kit.decal(im, name="contact")
+        kit._cache["contact"] = kit.decal(upload("contact", rgba), name="contact")
     return kit._cache["contact"]
 
 
@@ -84,11 +85,13 @@ class Char:
         Char.count += 1
         self.look = look
         self.seed = look.get("seed") or zlib.crc32(json.dumps(look, sort_keys=True).encode()) % 997 + 1
-        uid = f"toon{Char.count}"
-        self.image = bpy.data.images.new(uid, 8, 8, alpha=True)
+        self.uid = uid = f"toon{Char.count}"
+        blank = upload(uid, np.zeros((8, 8, 4), np.uint8))
+        mat = kit.decal(blank, tint, uid)
+        self.texture = next(n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE")
         self.root = kit.obj(uid, None)
         w, lo, hi = SHEET_W / 2 * UNIT, -BELOW * UNIT, (SHEET_H - BELOW) * UNIT
-        self.card = card(uid + "_card", quad(uid, [(-w, 0, lo), (w, 0, lo), (w, 0, hi), (-w, 0, hi)]), kit.decal(self.image, tint, uid), self.root)
+        self.card = card(uid + "_card", quad(uid, [(-w, 0, lo), (w, 0, lo), (w, 0, hi), (-w, 0, hi)]), mat, self.root)
         self.shadow = card(uid + "_shadow", quad(uid + "_s", [(-0.5, -0.2, 0.006), (0.5, -0.2, 0.006), (0.5, 0.2, 0.006), (-0.5, 0.2, 0.006)]),
                            shadow_mat(), self.root)
         self.last = None
@@ -97,5 +100,7 @@ class Char:
         job = dict(look=self.look, seed=self.seed, state=state, s=scale)
         key = json.dumps(job, sort_keys=True)
         if key != self.last:
-            upload(self.image, sprite(job))
+            old = self.texture.image
+            self.texture.image = upload(self.uid, sprite(job))
+            bpy.data.images.remove(old)
             self.last = key
