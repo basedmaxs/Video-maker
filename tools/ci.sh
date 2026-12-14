@@ -54,6 +54,6 @@ stitch)
   ffmpeg -v error -y -f concat -safe 0 -i out/list.txt -i out/mix_final.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "$F"
   N=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$F")
   echo "frames: $N expected: $TOTAL" | tee "out/${SLUG}_qa.txt"; [ "$N" = "$TOTAL" ]
-  ffmpeg -v error -y -i "$F" -vf "fps=2,scale=180:-1,tile=10x14" -frames:v 1 "out/${SLUG}_qa.jpg" ;;
+  ffmpeg -v error -y -i "$F" -vf "fps=2,scale=180:-1,tile=10x$(( (N + 149) / 150 ))" -frames:v 1 "out/${SLUG}_qa.jpg" ;;
 *) echo "unknown command"; exit 2 ;;
 esac
