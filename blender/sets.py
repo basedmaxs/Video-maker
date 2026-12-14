@@ -314,7 +314,7 @@ def kemah():
             f(t + i * 3)
         for f in flags:
             f(t)
-    return {"update": update, "tint": "#ece0e2", "bloom": 0.75}
+    return {"update": update, "tint": "#f0e2e4", "bloom": 0.75}
 
 
 def kapal():
@@ -373,7 +373,7 @@ def kapal():
         for v, (x, y) in zip(sea.data.vertices, base):
             v.co.z = math.sin(x * 0.35 + t * 1.6) * 0.3 + math.sin(y * 0.5 - t * 1.2) * 0.25 + math.sin((x + y) * 0.9 + t * 2.4) * 0.09
         sea.data.update()
-    return {"update": update, "tint": "#ffffff", "bloom": 0.2}
+    return {"update": update, "tint": "#f6f8ff", "bloom": 0.2}
 
 
 def dalam():
@@ -418,7 +418,7 @@ def dalam():
     crate(-1.1, -3.1, 0.55, 0.3)
     pot(-1.75, 0.9, -2.9, 0.75, "#2f7d74")
     pot(-2.6, 0, -2.0, 1.5)
-    return {"update": lambda t: None, "tint": "#fff2e2", "bloom": 0.45}
+    return {"update": lambda t: None, "tint": "#ffe3c0", "bloom": 0.45}
 
 
 def desa():
@@ -455,7 +455,7 @@ def desa():
     def update(t):
         for i, f in enumerate(flags):
             f.rotation_euler = (math.sin(t * 3 + i * 0.7) * 0.25, 0, 0)
-    return {"update": update, "tint": "#ffffff", "bloom": 0.15}
+    return {"update": update, "tint": "#fff3e0", "bloom": 0.15}
 
 
 SETS = {"kemah": kemah, "kapal": kapal, "dalam": dalam, "desa": desa}

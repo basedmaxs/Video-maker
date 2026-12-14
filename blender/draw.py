@@ -78,7 +78,7 @@ def face(expr, blink=0.0, talk=0.0, dx=0.0, beard=None, hair="#1d1718"):
     eyes, (bin_, bout), mouth, _ = EXPR.get(expr, EXPR["datar"])
     g = Pen(512, 512, 512 / 300, 150, 150)
     for k in (-1, 1):
-        x, y = k * 54, 8
+        x, y = k * 47, 6
         if eyes == "arc":
             g.arc(x, y + 16, 24, math.pi * 1.13, math.pi * 1.87, 13)
         elif eyes == "shut" or blink > 0.6:
@@ -87,19 +87,19 @@ def face(expr, blink=0.0, talk=0.0, dx=0.0, beard=None, hair="#1d1718"):
             s = -k
             g.line([(x - 20 * s, y - 16), (x + 14 * s, y), (x - 20 * s, y + 16)], 11)
         elif eyes == "wide":
-            g.ellipse(x, y, 29, 29, "#ffffff", 8)
-            g.ellipse(x + dx, y, 9, 9, INK)
+            g.ellipse(k * 40, y, 34, 34, "#ffffff", 11)
+            g.ellipse(k * 40 + dx, y, 10, 10, INK)
         elif eyes == "open":
-            g.ellipse(x + dx, y, 15, 20, INK)
+            g.ellipse(x + dx, y, 13, 17, INK)
             g.ellipse(x + dx - 5, y - 7, 4, 4, "#ffffff")
         else:  # half-lidded: lower half of the pupil under a straight lid
             lid = y - 5 + blink * 14
-            g.poly([(x + dx + 18 * math.cos(t), max(lid, y - 1 + 21 * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 40)], INK)
-            g.line([(x - 25, lid - 1), (x + 25, lid - 1)], 11)
-        bx = k * 58
-        g.line([(bx - k * 30, -40 + bin_), (bx + k * 28, -40 + bout)], 19)
-        g.ellipse(k * 92, 52, 22, 12, "#e08a8a", a=0.35)
-    mx, my = 0, 72
+            g.poly([(x + dx + 15 * math.cos(t), max(lid, y - 1 + 18 * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 40)], INK)
+            g.line([(x - 23, lid - 1), (x + 23, lid - 1)], 10)
+        bx = k * 50
+        g.line(quad((bx - k * 24, -37 + bin_ * 0.85), (bx, -40 + (bin_ + bout) * 0.425), (bx + k * 22, -37 + bout * 0.85)), 14)
+        g.ellipse(k * 86, 50, 20, 11, "#e08a8a", a=0.18)
+    mx, my = 0, 62
     if mouth == "talk" or (talk > 0 and mouth == "flat"):
         mouth = "talk"
     if mouth == "flat":

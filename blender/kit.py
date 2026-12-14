@@ -121,9 +121,9 @@ def glow(color, strength=1.0, tex=None, fog=False):
 LIGHT_DIR = Vector((-0.45, -0.62, 0.64)).normalized()
 
 
-def toon(color="#ffffff", tex=None, tint="#ffffff", gloss=0.14, shade=0.62, name=None):
+def toon(color="#ffffff", tex=None, tint="#ffffff", gloss=0.14, shade=0.62, name=None, rim=0.14):
     """characters: flat colour with one soft shadow band and a glossy spot, independent of the set lights (no noise)"""
-    key = ("toon", color, tex and tex.name, tint, gloss, shade, name)
+    key = ("toon", color, tex and tex.name, tint, gloss, shade, name, rim)
     if key not in _cache:
         m, n, l = _new("toon")
         geo = n.new("ShaderNodeNewGeometry")
@@ -154,7 +154,7 @@ def toon(color="#ffffff", tex=None, tint="#ffffff", gloss=0.14, shade=0.62, name
             return v.outputs[0]
 
         base = _color_socket(n, l, color, tex, (1, 1), 0)
-        s = ramp(dot(LIGHT_DIR), -0.25, 0.45, shade, 1.0)
+        s = ramp(dot(LIGHT_DIR), -0.08, 0.3, shade, 1.0)
         sh = n.new("ShaderNodeCombineXYZ")
         for i, mul in enumerate((1.0, 0.96, 1.04)):  # shadows lean a little to violet
             r = n.new("ShaderNodeMath")
@@ -170,6 +170,21 @@ def toon(color="#ffffff", tex=None, tint="#ffffff", gloss=0.14, shade=0.62, name
         for i in range(3):
             l.new(spec, add.inputs[i])
         col = vec("ADD", col, add.outputs[0])
+        if rim:  # thin glossy crescent along the upper right edge
+            facing = n.new("ShaderNodeVectorMath")
+            facing.operation = "DOT_PRODUCT"
+            l.new(geo.outputs["Normal"], facing.inputs[0])
+            l.new(geo.outputs["Incoming"], facing.inputs[1])
+            edge = ramp(facing.outputs["Value"], 0.4, 0.52, 1.0, 0.0)
+            side = ramp(dot(Vector((0.72, -0.2, 0.66)).normalized()), 0.72, 0.9, 0.0, rim)
+            m2 = n.new("ShaderNodeMath")
+            m2.operation = "MULTIPLY"
+            l.new(edge, m2.inputs[0])
+            l.new(side, m2.inputs[1])
+            add2 = n.new("ShaderNodeCombineXYZ")
+            for i in range(3):
+                l.new(m2.outputs[0], add2.inputs[i])
+            col = vec("ADD", col, add2.outputs[0])
         e = n.new("ShaderNodeEmission")
         l.new(col, e.inputs["Color"])
         _finish(n, l, e.outputs[0], False)

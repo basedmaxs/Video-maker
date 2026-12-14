@@ -1,5 +1,7 @@
 """3D characters in the reference style: big white ball head with a thick ink outline, glossy capsule body,
-thin black limbs, round black mitts, painted face. Built from code. An adult is about 1.6 m."""
+long thin black limbs, small round hands, painted face. Built from code. An adult is about 1.75 m.
+
+Proportions measured on the reference frames, in head diameters: body 0.65 wide and 0.9 tall, legs 1.3."""
 import math
 import bpy
 from mathutils import Vector
@@ -8,12 +10,16 @@ import draw
 from kit import TAU, add, tube, bezier, sphere, surface, revolve, box
 
 R = 0.31                 # head radius
-NECK = 1.02              # pivot of the head
-HEAD = 1.25              # head centre
-U = 0.00205              # metres per pose unit
-BODY = [(0.0, 0.452), (0.165, 0.458), (0.224, 0.49), (0.238, 0.56), (0.23, 0.70), (0.214, 0.84), (0.194, 0.95), (0.158, 1.02), (0.095, 1.058), (0.0, 1.07)]
+FIT = 0.92               # overall size of a character in the sets
+NECK = 1.32              # pivot of the head
+HEAD = 1.595             # head centre
+FORWARD = -0.1           # the head sits a little in front of the shoulders, so its outline stays whole
+U = 0.0023               # metres per pose unit
+HIP = 0.82
+SHOULDER = 1.19
+BODY = [(0.0, 0.79), (0.1, 0.797), (0.155, 0.82), (0.181, 0.865), (0.187, 0.93), (0.197, 1.08), (0.205, 1.18), (0.199, 1.25), (0.171, 1.30), (0.115, 1.332), (0.0, 1.343)]
 POSES = {  # hands relative to the shoulder (x out, y down, pose units), elbow side, hand depth towards camera (m)
-    "santai": ((20, 215, 1, 0.02), (20, 215, 1, 0.02)), "pinggul": ((12, 150, 1, 0.15), (12, 150, 1, 0.15)),
+    "santai": ((30, 215, 1, 0.02), (30, 215, 1, 0.02)), "pinggul": ((12, 150, 1, 0.15), (12, 150, 1, 0.15)),
     "angkat": ((95, -175, 1, 0.05), (95, -175, 1, 0.05)), "tunjuk": ((25, 205, 1, 0.02), (225, -15, 1, 0.14)),
     "pegang": ((-45, 120, 1, 0.22), (-45, 120, 1, 0.22)), "sodor": ((25, 205, 1, 0.02), (105, 85, 1, 0.24)),
     "lambai": ((20, 210, 1, 0.02), (130, -130, 1, 0.08)), "pikir": ((-60, 130, 1, 0.2), (-55, -55, 1, 0.34)),
@@ -62,7 +68,9 @@ class Char:
         c.update(look)
         self.c, self.tint, self.ink = c, tint, ink
         self.root = kit.empty("char")
-        self.body = kit.empty("body", self.root)
+        fit = kit.empty("fit", self.root)
+        fit.scale = (FIT, FIT, FIT)
+        self.body = kit.empty("body", fit)
         self.faces, self.limbs, self.items, self.key = {}, [], {}, None
         self.mink = kit.glow(kit.INK)
         self._torso()
@@ -77,18 +85,18 @@ class Char:
         tex = bpy.data.images.get(key) or kit.image(key, draw.shirt(c["shirt"], c["color"], c["accent"], c["sash"]))
         w = c["wide"]
         prof = [(r * w, z) for r, z in BODY]
-        me = revolve(prof, 48, 0.78, uv=lambda u, v, p: (u, (p[2] - 0.452) / 0.618))
-        add("torso", me, self.mat(c["color"], tex, gloss=0.1), self.body, ink=0.017 * self.ink)
+        me = revolve(prof, 48, 0.75, uv=lambda u, v, p: (u, (p[2] - BODY[0][1]) / (BODY[-1][1] - BODY[0][1])))
+        add("torso", me, self.mat(c["color"], tex, gloss=0.1), self.body, ink=0.019 * self.ink)
 
     def _head(self):
         c = self.c
-        h = self.head = kit.empty("head", self.body, (0, -0.15, NECK))  # in front of the shoulders, so its outline stays whole
+        h = self.head = kit.empty("head", self.body, (0, FORWARD, NECK))
         top = self.top = kit.empty("top", h, (0, 0, HEAD - NECK))
-        add("skull", sphere(R, 48, 32), self.mat("#fdfaf8", gloss=0.07, shade=0.7), top, ink=0.021 * self.ink)
+        add("skull", sphere(R, 48, 32), self.mat("#f1ebe8", gloss=0.2, shade=0.7, rim=0.3), top, ink=0.022 * self.ink)
         if c["hat"] != "hijab":  # chin line where the head lies over the body (the hull alone is hidden there)
             d, rr = 0.075, math.sqrt(R * R - 0.075 ** 2) + 0.006
             arc = [(rr * math.cos(a), -d, rr * math.sin(a)) for a in [math.radians(212 + i * 116 / 30) for i in range(31)]]
-            add("chin", tube(arc, 0.0105 * self.ink), self.mink, self.body, (0, -0.15, HEAD))
+            add("chin", tube(arc, 0.0105 * self.ink), self.mink, self.body, (0, FORWARD, HEAD))
 
         def fn(u, v):
             return on_head((u - 0.5) * math.radians(150), math.radians(-72 + 134 * v), R * 1.004)
@@ -272,7 +280,7 @@ class Char:
             if not self.sweat:
                 prof = [(0.0, -0.05), (0.035, -0.035), (0.042, -0.008), (0.028, 0.025), (0.0, 0.075)]
                 self.sweat = add("sweat", revolve(prof, 20), self.mat("#8fd3f4", gloss=0.5), self.top, ink=0.009)
-            self.sweat.location = (0.3, -0.19, 0.12 - (t * 0.09) % 0.05)
+            self.sweat.location = (0.235, -0.27, 0.13 - (t * 0.09) % 0.05)
             self.sweat.hide_render = False
         elif self.sweat:
             self.sweat.hide_render = True
@@ -288,29 +296,31 @@ class Char:
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(me)
         self.limbs = []
-        bob = 0 if walk is None else abs(math.sin(walk * TAU)) * 0.033
-        drop = 0.21 if sit else 0.0
+        bob = 0 if walk is None else abs(math.sin(walk * TAU)) * 0.035
+        drop = 0.25 if sit else 0.0
         self.body.location = (0, 0, bob - drop)
         w = self.c["wide"]
-        hip_z = 0.5
-        for k in (-1, 1):
-            hip = Vector((k * 0.095, 0.0, hip_z))
-            foot = Vector((k * 0.128, -0.01, 0.028 + drop - bob))
+        hip_z = HIP
+        for k in (-1, 1):  # long, nearly straight stick legs with short feet turned out
+            hip = Vector((k * 0.078, 0.0, hip_z + 0.02))
+            foot = Vector((k * 0.105, -0.01, 0.022 + drop - bob))
+            turn = 1 if look >= 0 else -1
             if walk is not None:
                 a = walk * TAU + (math.pi if k > 0 else 0)
-                foot = Vector((k * 0.07 + math.sin(a) * 0.2 * (1 if look >= 0 else -1), -0.01, 0.028 + max(0.0, math.cos(a)) * 0.11 - bob))
+                foot = Vector((k * 0.06 + math.sin(a) * 0.27 * turn, -0.01, 0.022 + max(0.0, math.cos(a)) * 0.13 - bob))
             if sit:
-                knee = Vector((k * 0.17, -0.26, hip_z - 0.04))
-                foot = Vector((k * 0.19, -0.24, 0.028 + drop))
+                knee = Vector((k * 0.15, -0.36, hip_z - 0.02))
+                foot = Vector((k * 0.19, -0.34, 0.022 + drop))
+                leg = bezier([hip, hip.lerp(knee, 0.9) + Vector((0, -0.04, 0.03)), knee], 8) + bezier([knee, knee.lerp(foot, 0.5) + Vector((0, -0.03, 0)), foot], 8)[1:]
             else:
-                pole = Vector(((1 if look >= 0 else -1), -0.4, 0)) if walk is not None else Vector((k, -0.5, 0))
-                knee = self._joint(hip, foot, (foot - hip).length / 2 + 0.008, pole)
-            toe = foot + Vector(((math.copysign(1, look) if walk is not None or abs(look) > 0.25 else k) * 0.075, -0.045, -0.004))
-            self._limb([hip, hip.lerp(knee, 0.55), knee, knee.lerp(foot, 0.45), foot, foot.lerp(toe, 0.5), toe], 0.023)
+                bow = Vector((turn * 0.07 if walk is not None else k * 0.012, -0.02, 0))
+                leg = bezier([hip, hip.lerp(foot, 0.5) + bow, foot], 12)
+            toe = foot + Vector(((turn if walk is not None or abs(look) > 0.25 else k) * 0.085, -0.03, -0.002))
+            self._limb(leg + bezier([foot, foot.lerp(toe, 0.5), toe], 4)[1:], 0.019)
         spec = POSES.get(s.get("pose"), POSES["santai"])
         used = set()
         for k, (ox, oy, side, depth), item in ((-1, spec[0], s.get("itemL")), (1, spec[1], s.get("item"))):
-            sh = Vector((k * 0.17 * w, 0.0, 0.85))
+            sh = Vector((k * 0.175 * w, 0.0, SHOULDER))
             if s.get("pose") == "lambai" and k > 0:
                 ox += math.sin(t * 11) * 45
             swing = 0.0
@@ -318,9 +328,10 @@ class Char:
                 swing = math.sin(walk * TAU) * k * 0.09
             hand = sh + Vector((k * ox * U + swing, -depth, -oy * U))
             pole = Vector((k * side * 1.0, 0.25 if depth < 0.15 else 0.1, -0.35 if oy > -60 else -0.2))
-            elbow = self._joint(sh, hand, 0.262, pole)
-            self._limb([sh, sh.lerp(elbow, 0.55), elbow, elbow.lerp(hand, 0.45), hand], 0.021)
-            self.limbs.append(add("mitt", sphere(0.052, 20, 14), self.mink, self.body, hand))
+            elbow = self._joint(sh, hand, 0.3, pole)
+            bend = elbow * 2 - (sh + hand) / 2  # one soft curve through the elbow, like a rubber hose
+            self._limb(bezier([sh, sh.lerp(bend, 0.8), hand.lerp(bend, 0.8), hand], 16), 0.018)
+            self.limbs.append(add("mitt", sphere(0.043, 20, 14), self.mink, self.body, hand))
             if item:
                 g = self._item(item)
                 off = {"gelas": (-0.1, -0.02, 0.0), "panci": (-0.13, -0.05, -0.05)}.get(item, (0, 0, 0))
