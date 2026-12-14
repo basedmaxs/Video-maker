@@ -65,14 +65,19 @@ def actor_state(a, t, i, words, T):
     if talk and talk[0] <= t < talk[1]:
         speaking = not words or any(wd["s"] <= T < wd["e"] for wd in words)
         s["talk"] = [0.25, 1.0, 0.5, 1.0, 0.0, 0.75][int(T * 10 + i) % 6] if speaking else 0.0
-        if s["expr"] not in ("girang", "kaget"):
-            s["expr"] = "bicara"
     bl = (T + rnd(i, 5) * 3) % (2.4 + rnd(i, 7))
     s["blink"] = 0.5 if bl < 0.07 else 1.0 if bl < 0.14 else 0.0
     sy *= 1 + 0.012 * math.sin(T * 2.6 + i * 1.7)
     if s["walk"] is None:
         s["tilt"] = s.get("tilt", 0.0) + math.sin(T * 1.3 + i * 2.1) * 1.4
     return s, (x, y, z), 1 / math.sqrt(sy), sy
+
+
+def sprite_scale(root, cam_pos, cam_data, size):
+    """sprite pixels per design unit so a drawing is about as sharp as the finished 1920 px frame"""
+    d = (root.location - cam_pos).length
+    s = H / (2 * d * math.tan(cam_data.angle_y / 2)) * char.UNIT * size
+    return min(1.6, max(0.4, math.ceil(s * 8) / 8))
 
 
 def face_camera(root, cam_pos):
@@ -113,7 +118,7 @@ def crowd(spec, tint):
         expr = "senyum" if i % 5 == 0 else MOOD.get(mood, "datar")
         if (v, expr) not in templates:
             c = char.Char(CROWD_LOOKS[v], tint)
-            c.pose(dict(expr=expr, pose="angkat" if expr == "girang" else "santai", look=(rnd(v, 2) - 0.5) * 0.7))
+            c.pose(dict(expr=expr, pose="angkat" if expr == "girang" else "santai", look=(rnd(v, 2) - 0.5) * 1.4), 0.6)
             templates[v, expr] = c
         root = copy_tree(templates[v, expr].root)
         x = x0 + (i % cols + 0.2 + rnd(i, 1) * 0.6) * (x1 - x0) / cols
@@ -198,7 +203,8 @@ class Shot:
             c.root.location = P(x, y, z)
             c.root.scale = (s * sx, s * sx, s * sy)
             face_camera(c.root, pos)
-            c.pose(state)
+            c.pose(state, sprite_scale(c.root, pos, data, s))
+            c.shadow.location.z = -y / max(0.1, s * sy)
         if self.crowd:
             self.crowd(T, pos)
 

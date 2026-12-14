@@ -33,10 +33,13 @@ jobs:
           python3 -I -c 'import json;t=json.load(open("video/story.json")).get("task","stills");print("task="+(t if t in ("timing","stills","trial","full") else "invalid"))' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
-      - name: Tools (Blender as a Python module, ffmpeg)
+      - uses: actions/setup-node@v6
+        with: { node-version: "22", cache: npm }
+      - name: Tools (Blender as a Python module, ffmpeg, the 2D character drawer)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libgl1 libegl1 libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0
           pip install -q -r requirements.txt
+          npm ci --no-audit --no-fund
       - name: Whisper (only when the word times are not there yet)
         run: |
           if [ ! -s video/words.json ] && ls video/voice.* >/dev/null 2>&1; then
@@ -86,10 +89,13 @@ jobs:
         with: { name: prep }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
-      - name: Tools (Blender as a Python module, ffmpeg)
+      - uses: actions/setup-node@v6
+        with: { node-version: "22", cache: npm }
+      - name: Tools (Blender as a Python module, ffmpeg, the 2D character drawer)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg libgl1 libegl1 libsm6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0
           pip install -q -r requirements.txt
+          npm ci --no-audit --no-fund
       - run: bash tools/ci.sh render ${{ matrix.a }} ${{ matrix.b }} ${{ matrix.i }}
       - uses: actions/upload-artifact@v7
         with:
