@@ -35,7 +35,7 @@ music = score(plan.get("sections") or [{"a": 0, "mood": "tenang"}], total, plan.
 music *= dbg(v_ref + plan.get("music_level", -14) - integrated(music)) * duck[None, :]
 
 fx = np.zeros((2, N))
-for i, c in enumerate(plan.get("sfx", [])):
+for i, c in enumerate(x for x in plan.get("sfx", []) if x["t"] < total):
     bed = c["sfx"] in BEDS and (c.get("kind") == "bed" or c["sfx"] not in ("sizzle",))
     d = c.get("dur") or (total - c["t"] if bed else None)
     x = st(synth(c["sfx"], d, plan.get("seed", 1) * 100 + i))

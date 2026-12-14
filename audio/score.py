@@ -56,7 +56,7 @@ def score(sections, total, seed=1):
     """sections = [{"a": start_s, "mood": name}, ...]; each runs until the next one (1 s overlap crossfade)"""
     r = rng(seed)
     out = np.zeros((2, ns(total)))
-    S = sorted(sections, key=lambda s: s["a"])
+    S = sorted((s for s in sections if s["a"] < total), key=lambda s: s["a"])
     for i, s in enumerate(S):
         end = S[i + 1]["a"] if i + 1 < len(S) else total
         x = _section(s["mood"], end - s["a"], r)

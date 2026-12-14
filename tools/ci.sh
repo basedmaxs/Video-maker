@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 q() { python3 -I -c "$1" "${@:2}"; }
 get() { q "import json,sys;v=json.load(open('video/story.json')).get(sys.argv[1]);print(sys.argv[2] if v is None else v)" "$1" "${2:-}"; }
 TOTAL="$(q "import json;j=json.load(open('video/story.json'));print(sum(int(s['dur']*j.get('fps',30)+0.5) for s in j['shots']))")"
+PY="${PY:-python3}"                      # python that has bpy
+TIMING_PY="${TIMING_PY:-python3}"        # python that has faster-whisper
 SLUG="$(q "import re,json,unicodedata;t=json.load(open('video/story.json')).get('title','video');t=unicodedata.normalize('NFKD',t).encode('ascii','ignore').decode().lower();print(re.sub(r'[^a-z0-9]+','-',t).strip('-')[:60] or 'video')")"
 VOICE="$(ls video/voice.wav video/voice.mp3 video/voice.m4a 2>/dev/null | head -n1 || true)"
 mkdir -p out
@@ -18,7 +20,7 @@ prep)
   TASK="$(get task stills)"
   if [ -n "$VOICE" ] && [ ! -s video/words.json ]; then
     [ -s video/script.txt ] || { echo "::error::video/script.txt missing"; exit 1; }
-    python3 tools/timing.py "$VOICE" video/script.txt --out out/timing --lang "$(get lang id)" | tee out/timing.log
+    "$TIMING_PY" tools/timing.py "$VOICE" video/script.txt --out out/timing --lang "$(get lang id)" | tee out/timing.log
     grep -q '^source=whisper' out/timing.log || [ "$(get allow_estimate False)" = True ] || { echo "::error::Whisper did not run, word times would only be estimates (allow_estimate: true accepts them)"; exit 1; }
     cp out/timing/words.json video/words.json
   fi
@@ -33,7 +35,7 @@ prep)
     *) echo "::error::task must be timing, stills, trial or full"; exit 1 ;;
   esac ;;
 stills)
-  rm -rf out/stills; node render.mjs stills "$(get stills '')"
+  rm -rf out/stills; "$PY" blender/render.py stills "$(get stills '')"
   q "
 import glob,sys
 from PIL import Image,ImageDraw
@@ -43,7 +45,7 @@ for i,p in enumerate(f):
 s.save(sys.argv[1],quality=90)" "out/${SLUG}_stills.jpg" ;;
 render)
   A="$2"; B="$3"; I=$(printf %03d "$4"); mkdir -p out/chunks
-  node render.mjs frames "$A-$B"
+  "$PY" blender/render.py frames "$A-$B"
   ffmpeg -v error -y -framerate 30 -start_number "$A" -i out/frames/f%05d.jpg -frames:v $((B - A + 1)) -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -an "out/chunks/chunk_$I.mp4" ;;
 stitch)
   [ "$(get task)" = trial ] && TOTAL=$((TOTAL < 60 ? TOTAL : 60))

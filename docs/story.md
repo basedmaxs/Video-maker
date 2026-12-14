@@ -5,7 +5,7 @@
   "cast": { "sari": { "shirt": "lurik", "color": "#2f9e8f", "accent": "#1f7268", "hair": "kuncir", "scale": 0.92 } },
   "shots": [ { "dur": 3, "set": "desa", "cam": { "from": [x,y,z, lx,ly,lz, fov], "to": [...] }, "shake": [1.4],
                "actors": [ ... ], "crowd": { "n": 16, "area": [x0,x1,z0,z1], "mood": "senyum" } } ],
-  "seed": 3, "music_level": -15,
+  "seed": 3, "music_level": -15, "samples": 8, "scale": 75,
   "sections": [ { "a": 0, "mood": "ceria" } ], "sfx": [ { "t": 1.4, "sfx": "boom", "level": -9 } ] }
 ```
 
