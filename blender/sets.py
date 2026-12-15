@@ -458,4 +458,40 @@ def desa():
     return {"update": update, "tint": "#fff3e0", "bloom": 0.15}
 
 
-SETS = {"kemah": kemah, "kapal": kapal, "dalam": dalam, "desa": desa}
+def penampang(rooms=None, tunnels=None, lanterns=True, surface=True):
+    """the ground cut open: a village on top, soil layers below with hollow chambers where actors can stand.
+    rooms: [{"x": centre, "y": floor (below 0), "w": width, "h": height}], tunnels: [[[x, y], ...], ...]"""
+    if rooms is None:
+        rooms = [dict(x=-0.9, y=-3.1, w=2.5, h=2.0), dict(x=0.9, y=-5.9, w=2.7, h=2.0)]
+        if tunnels is None:
+            tunnels = [[[-1.5, 0.0], [-1.6, -1.3]], [[0.0, -2.7], [0.75, -3.4], [0.55, -4.2]]]
+    tunnels = tunnels or []
+    for r in rooms:
+        missing = {"x", "y", "w", "h"} - set(r)
+        if missing:
+            raise SystemExit(f"penampang room needs {sorted(missing)}")
+        if r["y"] + r["h"] > -0.2:
+            raise SystemExit(f"penampang room must stay under the ground: y + h <= -0.2, got {r}")
+    fog("#d3e8f3", 40, 140)
+    world([(0.0, "#e4f3f8"), (0.05, "#e4f3f8"), (0.18, "#8cc5ee"), (0.6, "#3f86d8")], "#c4dcff", 0.72, clouds="#ffffff")
+    sun("#ffeac2", 3.0, (-7, 10, 7))
+    add("face", kit.wall(16, 14), glow("#ffffff", tex=kit.image("earth", draw.earth(rooms, tunnels))), loc=P(0, -7, 0))
+    if surface:
+        add("top", kit.plane(40, 40), pbr(tex=img("grass", draw.grass), repeat=(14, 14)), loc=P(0, -0.01, -20))
+        house(-2.6, -6.5, 0.3, "#e6cfa0", "#c2663f", 0.8)
+        house(2.9, -8.5, -0.35, "#d9b98a", "#a9503a", 0.85)
+        house(0.1, -13, 0, "#eedfb8", "#9c4634", 1.1)
+        for i, (x, z, sc) in enumerate([(-6, -10, 1.2), (6.2, -11, 1.3), (1.4, -3.4, 0.55), (-3.9, -2.6, 0.5), (-2.0, -15, 1.4), (4.4, -16, 1.2)]):
+            tree(x, z, sc, i)
+        tufts(50, 3, -5, 5, -6, -0.3)
+    if lanterns:
+        for r in rooms:
+            lantern(r["x"] - r["w"] * 0.36, r["y"] + r["h"] - 0.55, 0.12, 6, cord=0.4)
+
+    def floor(x, y):
+        under = [r["y"] for r in rooms if abs(x - r["x"]) <= r["w"] / 2 and r["y"] - 0.05 <= y <= r["y"] + r["h"]]
+        return max(under) if under else (0.0 if y >= -0.05 else y)
+    return {"update": lambda t: None, "tint": "#ffead4", "bloom": 0.15, "floor": floor}
+
+
+SETS = {"kemah": kemah, "kapal": kapal, "dalam": dalam, "desa": desa, "penampang": penampang}

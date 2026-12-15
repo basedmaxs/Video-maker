@@ -75,30 +75,6 @@ const person = (p, look, st, seed) => {
   };
   const upper = () => (tilt ? [rad(tilt), cx, hipY] : null);
 
-  // ---- legs + feet (stay on the ground) ----
-  p.rot = null;
-  const shorts = bottom === "pendek", loose = bottom === "kulot", bare = bottom in SKIRTS || !!look.dress || shorts;
-  const legCol = mix(bare ? skin : pants, INK, bare ? 0.3 : 0.55), armCol = mix(color, INK, 0.5), legW = 5.8 * u;
-  const legs = [];
-  if (sit) {
-    for (const s of [-1, 1]) legs.push({ s, h: [cx + s * 15 * u, hipY], k: [cx + s * 36 * u, hipY + 0.2 * HH], f: [300 + s * 44 * u, sole - 8 * u], up: 0 });
-  } else {
-    for (const [s, ph] of [[-1, 0], [1, 0.5]]) {
-      const step = walk === null ? 0 : Math.max(0, Math.sin(two * (phase + ph))) * (run ? 72 : 33);
-      const up = step + M.air * 46;
-      const hx = cx + s * 15 * u, fx = 300 + s * (22 * u + drop * 0.12), fy = sole - 4 * u - up;
-      const k = [(hx + fx) / 2 + s * (1.5 * u + up * 0.16 + drop * 0.42), (hipY + fy) / 2 - up * 0.08 + drop * 0.08];
-      legs.push({ s, h: [hx, hipY], k, f: [fx, fy], up });
-    }
-  }
-  for (const L of legs) {
-    const c = curve(L.h, L.k, L.f);
-    p.stroke(c, legW, legCol);
-    if (shorts) { p.stroke(c.slice(0, 6), 11 * u + 3, INK); p.stroke(c.slice(0, 6), 11 * u, pants); }
-    if (loose) { p.stroke(c.slice(0, 10), 11 * u + 3, INK); p.stroke(c.slice(0, 10), 11 * u, pants); }
-    foot(K, L.f[0], L.f[1], L.s, L.up > 4 ? -3 * u : 0);
-  }
-
   // ---- upper body ----
   const S = (s) => [tcx + s * 0.85 * T.a, chin + 0.12 * HH - (M.arms?.[s] === "shrug" ? 6 * u : 0)];
   const arm = (s, kind) => {
@@ -144,6 +120,31 @@ const person = (p, look, st, seed) => {
     const b = arm(s, before[s]);
     return { ...((st.mix ?? 1) < 0.5 ? b : a), pts: a.pts.map((q, i) => lerp2(b.pts[i], q, mixK)) };
   });
+  // ---- legs + feet (stay on the ground) ----
+  p.rot = null;
+  const shorts = bottom === "pendek", loose = bottom === "kulot", bare = bottom in SKIRTS || !!look.dress || shorts;
+  const legCol = mix(bare ? skin : pants, INK, bare ? 0.3 : 0.55), armCol = mix(color, INK, 0.5), legW = 5.8 * u;
+  const legs = [];
+  if (sit) {
+    for (const s of [-1, 1]) legs.push({ s, h: [cx + s * 15 * u, hipY], k: [cx + s * 36 * u, hipY + 0.2 * HH], f: [300 + s * 44 * u, sole - 8 * u], up: 0 });
+  } else {
+    for (const [s, ph] of [[-1, 0], [1, 0.5]]) {
+      const step = walk === null ? 0 : Math.max(0, Math.sin(two * (phase + ph))) * (run ? 72 : 33);
+      const up = step + M.air * 46;
+      const hx = cx + s * 15 * u, fx = 300 + s * (22 * u + drop * 0.12), fy = sole - 4 * u - up;
+      const k = [(hx + fx) / 2 + s * (1.5 * u + up * 0.16 + drop * 0.42), (hipY + fy) / 2 - up * 0.08 + drop * 0.08];
+      legs.push({ s, h: [hx, hipY], k, f: [fx, fy], up });
+    }
+  }
+  if (st.xray) return xrayFigure(K, legs, arms, st, headRot, upper);
+  for (const L of legs) {
+    const c = curve(L.h, L.k, L.f);
+    p.stroke(c, legW, legCol);
+    if (shorts) { p.stroke(c.slice(0, 6), 11 * u + 3, INK); p.stroke(c.slice(0, 6), 11 * u, pants); }
+    if (loose) { p.stroke(c.slice(0, 10), 11 * u + 3, INK); p.stroke(c.slice(0, 10), 11 * u, pants); }
+    foot(K, L.f[0], L.f[1], L.s, L.up > 4 ? -3 * u : 0);
+  }
+
   const held = { [side]: item, [-side]: itemL };
   const drawArm = (a) => {
     p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);

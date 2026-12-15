@@ -11,7 +11,6 @@ import bpy
 import numpy as np
 
 import kit
-from kit import P
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNIT = 0.00245                      # metres per design unit: an adult is about 1.9 m tall
@@ -96,11 +95,15 @@ class Char:
                            shadow_mat(), self.root)
         self.last = None
 
-    def pose(self, state, scale=1.0):
+    def pose(self, state, scale=1.0, ghost=1.0):
         job = dict(look=self.look, seed=self.seed, state=state, s=scale)
-        key = json.dumps(job, sort_keys=True)
+        key = json.dumps([job, ghost], sort_keys=True)
         if key != self.last:
             old = self.texture.image
-            self.texture.image = upload(self.uid, sprite(job))
+            rgba = sprite(job)
+            if ghost < 1:
+                rgba = rgba.copy()
+                rgba[..., 3] = (rgba[..., 3] * ghost).astype(np.uint8)
+            self.texture.image = upload(self.uid, rgba)
             bpy.data.images.remove(old)
             self.last = key

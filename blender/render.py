@@ -14,6 +14,7 @@ import time
 
 import bpy
 import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -21,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit  # noqa: E402
 import char  # noqa: E402
+import fx  # noqa: E402
 from draw import rnd  # noqa: E402
 from kit import P  # noqa: E402
 from sets import SETS  # noqa: E402
@@ -50,13 +52,13 @@ def smooth(steps, t, default, length):
 def actor_state(a, t, i, words, T):
     """where an actor is and what it does at shot time t (T = video time). Returns state, position, (sx, sy), roll"""
     beats = sorted(a.get("beats", []), key=lambda b: b["at"])
-    s = dict(expr=a.get("expr", "datar"), item=a.get("item"), itemL=a.get("itemL"), sit=bool(a.get("sit")), walk=None)
+    s = dict(expr=a.get("expr", "datar"), xray=a.get("xray"), item=a.get("item"), itemL=a.get("itemL"), sit=bool(a.get("sit")), walk=None)
     x, y, z, sy, air = a.get("x", 0.0), a.get("y", 0.0), a.get("z", 0.0), 1.0, 0.0
     gesture = {k: (a[k], 0.0) for k in ("head", "body") if a.get(k)}
     fall = None
     for b in beats:
         if t >= b["at"]:
-            s.update({k: v for k, v in b.items() if k in ("expr", "item", "itemL", "sit", "tilt")})
+            s.update({k: v for k, v in b.items() if k in ("expr", "item", "itemL", "sit", "tilt", "xray")})
             for k in ("head", "body"):
                 if k in b:
                     gesture[k] = (b[k], b["at"])
@@ -93,6 +95,8 @@ def actor_state(a, t, i, words, T):
             s[k] = dict(name=name, t=round(max(0.0, t - at), 3))
     if air:
         s["air"] = round(air, 3)
+    if not s["xray"]:
+        del s["xray"]
     talk = a.get("talk")
     if talk and talk[0] <= t < talk[1]:
         speaking = not words or any(wd["s"] <= T < wd["e"] for wd in words)
@@ -200,7 +204,7 @@ class Shot:
         self.spec = spec
         if spec["set"] not in SETS:
             raise SystemExit(f"unknown set '{spec['set']}': {', '.join(SETS)}")
-        self.env = SETS[spec["set"]]()
+        self.env = SETS[spec["set"]](**spec.get("set_opts", {}))
         tint = self.env["tint"]
         self.actors = []
         for a in spec.get("actors", []):
@@ -214,6 +218,26 @@ class Shot:
         data.clip_end = 600
         self.cam = kit.obj("cam", data)
         bpy.context.scene.camera = self.cam
+
+    def anchor(self, what):
+        """screen (x, y, pixels per metre) of an actor's head, a place in the set ("at3": [x,y,z]) or the middle"""
+        sc = bpy.context.scene
+        if what.get("who"):
+            found = [(a, c, s) for a, c, s in self.actors if a["who"] == what["who"]]
+            if not found:
+                raise SystemExit(f"fx/mode: '{what['who']}' is not in this shot")
+            a, c, s = found[0]
+            look = c.look
+            build = look.get("build") or ("stout" if look.get("wide") else "adult")
+            head = {"adult": 666, "stout": 653, "kid": 494}[build] * char.UNIT * s
+            point = c.root.location + Vector((0, 0, head * c.root.scale.z / s + what.get("up", 0.0)))
+        elif what.get("at3"):
+            point = P(*what["at3"])
+        else:
+            return W / 2, H * 0.42, H / 6.0
+        u = world_to_camera_view(sc, self.cam, point)
+        dist = max(0.1, u.z)
+        return u.x * W, (1 - u.y) * H, H / (2 * dist * math.tan(self.cam.data.angle_y / 2))
 
     def pose(self, t, T, words):
         spec, data = self.spec, self.cam.data
@@ -239,8 +263,15 @@ class Shot:
             c.root.location = P(x, y, z)
             c.root.scale = (s * sx, s * sx, s * sy)
             face_camera(c.root, pos)
-            c.pose(state, sprite_scale(c.root, pos, data, s))
-            c.shadow.location.z = -y / max(0.1, s * sy)
+            ghost = a.get("ghost", 1.0)
+            for b in a.get("beats", []):
+                if t >= b["at"] and "ghost" in b:
+                    ghost = b["ghost"]
+            c.pose(state, sprite_scale(c.root, pos, data, s), ghost)
+            c.shadow.hide_render = ghost < 0.99
+            floor = self.env.get("floor")
+            base = floor(x, a.get("y", 0.0)) if floor else 0.0  # the surface the shadow lies on
+            c.shadow.location.z = (base - y) / max(0.1, s * sy)
             c.card.rotation_euler = (0, math.radians(roll), 0)
         if self.crowd:
             self.crowd(T, pos)
@@ -261,7 +292,7 @@ def captions(words):
     return groups
 
 
-def post(path, bloom, groups, T, out):
+def post(path, bloom, groups, T, out, shot=None, t=0.0):
     """bloom, vignette and the caption, at full size"""
     im = Image.open(path).convert("RGB").resize((W, H), Image.LANCZOS)
     a = np.asarray(im, np.float32) / 255
@@ -273,6 +304,9 @@ def post(path, bloom, groups, T, out):
     r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H / 2) / H) ** 2) / 0.707
     a *= (1 - 0.3 * np.clip((r - 0.45) / 0.55, 0, 1) ** 1.5)[..., None].astype(np.float32)
     im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    if shot is not None:
+        bpy.context.view_layer.update()
+        im = fx.apply(im, shot.spec, t, shot.anchor)
     for k, (text, s, e) in enumerate(groups):
         if s <= T < min(e + 0.35, groups[k + 1][1] if k + 1 < len(groups) else 1e9):
             size = 82
@@ -321,7 +355,7 @@ def main():
         cur.pose((f - a) / fps, f / fps, words)
         bpy.context.scene.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
-        post(tmp, cur.env["bloom"], groups, f / fps, f"{outdir}/f{f:05d}.jpg")
+        post(tmp, cur.env["bloom"], groups, f / fps, f"{outdir}/f{f:05d}.jpg", cur, (f - a) / fps)
         print(f"FRAME {f} ({done}/{len(want)}) {(time.time() - t0) / done:.2f} s/frame", flush=True)
     os.remove(tmp)
 

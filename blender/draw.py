@@ -1,7 +1,7 @@
-"""Every picture used by the scene is painted here with Pillow: faces, clothes, floors, walls, rug. No image files."""
+"""Every picture used by the scene is painted here with Pillow: floors, walls, rug, the cut earth. No image files."""
 import math
 import numpy as np
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw
 
 INK = "#140f12"
 
@@ -55,145 +55,15 @@ class Pen:
         return self.im.resize(self.size, Image.LANCZOS)
 
 
-def quad(a, b, c, n=20):
-    return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]) for t in np.linspace(0, 1, n)]
-
-
 def cubic(a, b, c, d, n=24):
     return [tuple((1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * c[i] + t ** 3 * d[i] for i in (0, 1)) for t in np.linspace(0, 1, n)]
 
 
 # ---------------------------------------------------------------- faces
 # eyes: lid | open | wide | arc | squeeze | shut.  brow: (inner y, outer y), negative is up.  mouth shape
-EXPR = {
-    "datar": ("lid", (0, -4), "flat", False), "senyum": ("lid", (-8, -10), "smile", False), "girang": ("arc", (-20, -16), "laugh", False),
-    "kaget": ("wide", (-32, -28), "o", True), "marah": ("lid", (20, -16), "teeth", False), "cemas": ("open", (-24, 4), "wavy", True),
-    "sedih": ("open", (-22, 10), "frown", False), "licik": ("lid", (12, -18), "smirk", False), "pejam": ("squeeze", (-6, 6), "wavy", True),
-    "tidur": ("shut", (0, 0), "o", False), "bicara": ("open", (-12, -12), "talk", False),
-}
-
-
-def face(expr, blink=0.0, talk=0.0, dx=0.0, beard=None, hair="#1d1718"):
-    """512 px square covering the head (300 x 300 units, centre in the middle)"""
-    eyes, (bin_, bout), mouth, _ = EXPR.get(expr, EXPR["datar"])
-    g = Pen(512, 512, 512 / 300, 150, 150)
-    for k in (-1, 1):
-        x, y = k * 47, 6
-        if eyes == "arc":
-            g.arc(x, y + 16, 24, math.pi * 1.13, math.pi * 1.87, 13)
-        elif eyes == "shut" or blink > 0.6:
-            g.arc(x, y - 16, 28, math.pi * 0.27, math.pi * 0.73, 12)
-        elif eyes == "squeeze":
-            s = -k
-            g.line([(x - 20 * s, y - 16), (x + 14 * s, y), (x - 20 * s, y + 16)], 11)
-        elif eyes == "wide":
-            g.ellipse(k * 40, y, 34, 34, "#ffffff", 11)
-            g.ellipse(k * 40 + dx, y, 10, 10, INK)
-        elif eyes == "open":
-            g.ellipse(x + dx, y, 13, 17, INK)
-            g.ellipse(x + dx - 5, y - 7, 4, 4, "#ffffff")
-        else:  # half-lidded: lower half of the pupil under a straight lid
-            lid = y - 5 + blink * 14
-            g.poly([(x + dx + 15 * math.cos(t), max(lid, y - 1 + 18 * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 40)], INK)
-            g.line([(x - 23, lid - 1), (x + 23, lid - 1)], 10)
-        bx = k * 50
-        g.line(quad((bx - k * 24, -37 + bin_ * 0.85), (bx, -40 + (bin_ + bout) * 0.425), (bx + k * 22, -37 + bout * 0.85)), 14)
-        g.ellipse(k * 86, 50, 20, 11, "#e08a8a", a=0.18)
-    mx, my = 0, 62
-    if mouth == "talk" or (talk > 0 and mouth == "flat"):
-        mouth = "talk"
-    if mouth == "flat":
-        g.line([(mx - 20, my), (mx + 18, my + 2)], 11)
-    elif mouth == "smile":
-        g.arc(mx, my - 38, 52, math.pi * 0.3, math.pi * 0.7, 11)
-    elif mouth == "frown":
-        g.arc(mx, my + 45, 48, math.pi * 1.33, math.pi * 1.67, 11)
-    elif mouth == "smirk":
-        g.line(quad((mx - 30, my + 4), (mx + 10, my + 18), (mx + 36, my - 14)), 11)
-    elif mouth == "wavy":
-        g.line(quad((mx - 36, my + 6), (mx - 18, my - 16), (mx, my + 2)) + quad((mx, my + 2), (mx + 18, my + 20), (mx + 36, my - 4)), 10)
-    elif mouth == "o":
-        g.ellipse(mx, my + 8, 21, 26, "#4a1018", 10)
-    elif mouth == "teeth":
-        g.rect(mx - 40, my - 16, 80, 38, "#ffffff", 11)
-        g.line([(mx - 38, my + 3), (mx + 38, my + 3)], 5)
-    else:
-        o = talk if mouth == "talk" else 1.0
-        if o < 0.15:
-            g.line([(mx - 22, my), (mx + 22, my)], 11)
-        else:
-            w = 44 * (0.7 + o * 0.3)
-            shape = quad((mx - w, my - 14), (mx, my - 26), (mx + w, my - 14)) + cubic((mx + w, my - 14), (mx + 38, my - 14 + 75 * o), (mx - 38, my - 14 + 75 * o), (mx - w, my - 14))
-            mask = Image.new("L", g.im.size, 0)
-            ImageDraw.Draw(mask).polygon(g.p(shape), fill=255)
-            inner = Image.new("RGBA", g.im.size, rgba("#4a1018"))
-            d = ImageDraw.Draw(inner)
-            (x0, y0), (x1, y1) = g.p([(mx - 70, my - 40), (mx + 70, my - 4)])
-            d.rectangle((x0, y0, x1, y1), fill=(255, 255, 255, 255))
-            (x0, y0), (x1, y1) = g.p([(mx - 32, my + 16), (mx + 32, my + 80)])
-            d.ellipse((x0, y0, x1, y1), fill=rgba("#e8636f"))
-            g.im.paste(inner, (0, 0), mask)
-            g.d = ImageDraw.Draw(g.im)
-            g.line(shape + [shape[1]], 11, cap=False)
-    if beard == "kumis":
-        for k in (-1, 1):
-            g.poly(quad((0, 40), (k * 35, 28), (k * 72, 62)) + quad((k * 72, 62), (k * 35, 52), (0, 56)), hair, 6)
-    if beard == "jenggot":
-        g.poly(quad((-62, 98), (0, 118), (62, 98)) + quad((62, 98), (35, 190), (0, 196)) + quad((0, 196), (-35, 190), (-62, 98)), hair, 10)
-    return g.done()
 
 
 # ---------------------------------------------------------------- clothes (wrapped around the torso, front in the middle)
-def shirt(kind, color, accent, sash):
-    """1024 x 512: x goes once around the body, y from the shoulders down. Units: 1.7 px, origin top centre."""
-    g = Pen(1024, 512, 1.7, 512 / 1.7, 0, bg=rgba(color))
-    L, H = 310, 301
-    if kind == "lurik":
-        for i in range(-12, 13):
-            x = i * 26
-            g.line([(x, -10), (x, H + 10)], 7, accent, cap=False)
-            g.line([(x + 10, -10), (x + 10, H + 10)], 2, "#000000", 0.35, cap=False)
-    elif kind == "kawung":
-        for j in range(8):
-            for i in range(-7, 8):
-                x, y = i * 46 + (j % 2) * 23, 20 + j * 44
-                for k in range(4):
-                    a = k * math.pi / 2 + math.pi / 4
-                    g.ellipse(x + 13 * math.sin(a), y - 13 * math.cos(a), 7, 13, accent, rot=a)
-                g.ellipse(x, y, 4, 4, "#2a1a12")
-    elif kind == "kotak":
-        for x in range(-308, 320, 44):
-            g.rect(x - 8, 0, 16, H, accent, a=0.6)
-        for y in range(22, H, 44):
-            g.rect(-L, y - 8, 2 * L, 16, accent, a=0.6)
-    elif kind == "seragam":
-        g.line([(0, 30), (0, H)], 6)
-        for i in range(4):
-            for s in (-1, 1):
-                g.ellipse(s * 34, 105 + i * 40, 9, 9, accent, 4)
-        g.rect(-L, H - 84, 2 * L, 24, accent, 5)
-    elif kind == "kebaya":
-        g.poly([(-60, 0), (18, H * 0.62), (46, H * 0.62), (-22, 0)], accent, 6)
-        g.poly([(62, 0), (8, H * 0.47), (26, H * 0.56), (94, 0)], accent, 6)
-        g.rect(-L, H * 0.62, 2 * L, 46, sash, 6)
-        for s in (-1, 1):
-            g.ellipse(-30 + s * 27, H * 0.62 + 22, 26, 17, sash, 6, rot=s * 0.35)
-        g.ellipse(-30, H * 0.62 + 23, 11, 11, sash, 5)
-    elif kind == "celemek":
-        g.rect(-72, 115, 144, H, "#fbf7ee", 6)
-        g.line([(-72, 115), (-35, 20)], 7)
-        g.line([(72, 115), (35, 20)], 7)
-        g.rect(-45, 175, 90, 55, None, 5)
-    elif kind == "sabuk":
-        g.line([(0, 30), (0, H - 100)], 5)
-        g.rect(-L, H - 100, 2 * L, 36, "#4a2c1c", 6)
-        g.rect(-22, H - 104, 44, 44, "#e9b949", 5)
-    elif kind == "rompi":
-        for s in (-1, 1):
-            g.poly([(s * 34, -10), (s * 318, -10), (s * 318, H + 10), (s * 22, H + 10)], accent, 6)
-        for i in range(3):
-            g.ellipse(40, 130 + i * 48, 7, 7, "#e9b949", 4)
-    return g.done()
 
 
 # ---------------------------------------------------------------- surfaces
@@ -300,16 +170,73 @@ def rug():
     return g.im
 
 
-def paper():
-    g = Pen(256, 300, 1.0, bg=rgba("#f3e3bd"))
-    for i in range(6):
-        g.line([(40, 50 + i * 40), (216 - (i % 3) * 30, 50 + i * 40)], 12, "#7a6248")
-    return g.done()
+def _blob(cx, cy, rx, ry, seed, wob=0.05, n=80, power=3.0):
+    """rounded, slightly uneven outline (a squircle), in drawing units"""
+    pts = []
+    for i in range(n):
+        a = i / n * 2 * math.pi
+        c, s = math.cos(a), math.sin(a)
+        k = 1 + wob * (math.sin(3 * a + seed) + 0.6 * math.sin(7 * a + seed * 2.3))
+        pts.append((cx + rx * math.copysign(abs(c) ** (2 / power), c) * k, cy + ry * math.copysign(abs(s) ** (2 / power), s) * k))
+    return pts
 
 
-def dots(base, dot="#ffffff", n=8, r=16):
-    g = Pen(512, 256, 1.0, bg=rgba(base), ss=2)
-    for j in range(4):
-        for i in range(n):
-            g.ellipse(i * 512 / n + (j % 2) * 256 / n, 30 + j * 62, r, r, dot)
+def earth(rooms, tunnels, seed=3, width=16.0, depth=14.0, px=128):
+    """the cut face of the ground. Story metres: x right, y up, the surface at y = 0 (drawn downwards here)"""
+    g = Pen(int(width * px), int(depth * px), px, width / 2, 0.0, ss=2, bg=rgba("#3a2620"))
+
+    def wave(y, i, amp=0.16):
+        return [(x, y + amp * math.sin(x * 0.9 + i * 2) + amp * 0.5 * math.sin(x * 2.3 + i)) for x in np.linspace(-width / 2 - 0.2, width / 2 + 0.2, 90)]
+
+    for i, (top, col) in enumerate([(0.0, "#8a5a34"), (1.1, "#b4703c"), (3.0, "#96583a"), (4.9, "#76503f"), (7.2, "#5a4a4e"), (9.8, "#40343c")]):
+        band = wave(top, i) if top else [(-width / 2 - 0.2, 0.0), (width / 2 + 0.2, 0.0)]
+        g.poly(band + [(width / 2 + 0.2, depth), (-width / 2 - 0.2, depth)], col)
+        if top:
+            g.line(band, 0.07, "#2c1b17", 0.55, cap=False)
+    for i in range(420):  # pebbles and crumbs
+        x, y = (rnd(i, seed) - 0.5) * width, 0.35 + rnd(i, seed + 1) * (depth - 0.4)
+        r = 0.02 + 0.13 * rnd(i, seed + 2) ** 4
+        stone = rnd(i, seed + 3) > 0.45
+        g.ellipse(x, y, r * 1.4, r, "#c9b29a" if stone else "#3a241c", 0.028 if r > 0.07 else 0, a=0.9 if stone else 0.55, rot=rnd(i, seed + 4) * 3)
+    for i in range(14):  # roots
+        x, y = (i + rnd(i, seed + 5)) / 14 * width - width / 2, 0.1
+        pts = [(x, y)]
+        for k in range(6):
+            x += (rnd(i, k) - 0.5) * 0.32
+            y += 0.1 + 0.16 * rnd(i + 9, k)
+            pts.append((x, y))
+            if k == 2:
+                g.line([(x, y), (x + (rnd(i, 8) - 0.5) * 0.9, y + 0.32)], 0.025, "#d9b98a", 0.8)
+        g.line(pts[:4], 0.06, "#d9b98a", 0.85)
+        g.line(pts[3:], 0.03, "#d9b98a", 0.85)
+    for x, y, a in [(-2.9, 2.2, 0.5), (3.4, 4.1, -0.7), (-3.6, 7.6, 2.2)]:  # old bones
+        c, s = math.cos(a) * 0.34, math.sin(a) * 0.34
+        g.line([(x - c, y - s), (x + c, y + s)], 0.14)
+        for e in (-1, 1):
+            for side in (-1, 1):
+                g.ellipse(x + e * c - side * s * 0.2, y + e * s + side * c * 0.2, 0.09, 0.09, "#eadfc6", 0.035)
+        g.line([(x - c, y - s), (x + c, y + s)], 0.075, "#eadfc6")
+
+    shapes = [(r, _blob(r["x"], -(r["y"] + r["h"] / 2 - 0.08), r["w"] / 2, r["h"] / 2 + 0.08, i * 1.7 + seed, 0.028)) for i, r in enumerate(rooms)]
+    paths = [[(x, -y) for x, y in t] for t in tunnels]
+    for t in paths:  # rims first so that chambers and tunnels open into one another
+        g.line(t, 0.82, "#1c100e")
+        g.line(t, 0.7, "#d99a5c")
+    for _, outline in shapes:
+        g.line(outline + outline[:2], 0.26, "#1c100e", cap=False)
+        g.line(outline + outline[:2], 0.15, "#d99a5c", cap=False)
+    for t in paths:
+        g.line(t, 0.54, "#2e1a16")
+    for r, outline in shapes:
+        g.poly(outline, "#2e1a16")
+        cx, floor, w, h = r["x"], -r["y"], r["w"], r["h"]
+        for k, col in enumerate(("#3d241b", "#4d2e1f", "#5e3a24")):
+            g.ellipse(cx, floor - h * 0.52, w * (0.4 - 0.1 * k), h * (0.42 - 0.1 * k), col)
+        g.poly(_blob(cx, floor - 0.04, w * 0.46, 0.2, 2.0, 0.02), "#8b5a36", 0.04, "#1c100e")
+        for j in range(9):
+            g.ellipse(cx + (rnd(j, 61) - 0.5) * w * 0.8, floor - 0.04 + (rnd(j, 62) - 0.5) * 0.2, 0.045, 0.028, "#c79a68")
+    grass = [(-width / 2, 0.0)] + [(x, 0.16 + 0.1 * rnd(int(i), 71)) for i, x in enumerate(np.linspace(-width / 2, width / 2, 130))] + [(width / 2, 0.0)]
+    g.poly(grass, "#4f9a3c")
+    g.line(grass[1:-1], 0.05, "#20401a")
+    g.line([(-width / 2, 0.02), (width / 2, 0.02)], 0.09, "#7ac24e", cap=False)
     return g.done()

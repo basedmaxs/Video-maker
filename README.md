@@ -1,6 +1,6 @@
 # Video-maker
 
-Video cerita pendek vertikal (1080x1920, 30 fps) yang seluruhnya dibuat dari kode: karakter 3D, set, teks, musik, dan efek suara. Mesinnya **Blender** (Cycles), dirender paralel dalam **20 bagian** di GitHub Actions.
+Video cerita pendek vertikal (1080x1920, 30 fps) yang seluruhnya dibuat dari kode: karakter 2D di set 3D, gerak, efek visual, teks, musik, dan efek suara. Mesinnya **Blender** (Cycles), dirender paralel dalam **20 bagian** di GitHub Actions.
 
 ## Cara pakai
 1. Unggah rekaman suara sebagai lampiran release **inbox** (bisa file besar).
@@ -8,11 +8,11 @@ Video cerita pendek vertikal (1080x1920, 30 fps) yang seluruhnya dibuat dari kod
 3. Claude membuat branch `video/<nama>`; GitHub Actions merender otomatis.
 4. Unduh MP4 dari release **videos**.
 
-Isi `video/story.json`: lihat `docs/story.md`. Lokal (Python 3.13): `pip install -r requirements.txt`, lalu
+Isi `video/story.json`: lihat `docs/story.md`. Lokal (Python 3.13 dan Node 22): `pip install -r requirements.txt`, `npm ci`, lalu
 `python3 blender/render.py stills`.
 
 ## Isi
-`blender/` karakter, set, dan renderer - `audio/` suara sintesis - `tools/` alur - `video/` cerita yang sedang dibuat.
+`toon/` penggambar karakter (kerangka `toon.ts` / `roman.js` dan tambahannya) - `blender/` set, renderer, mode dan efek - `audio/` suara sintesis - `tools/` alur - `video/` cerita yang sedang dibuat.
 
 ## Waktu render
 Runner GitHub tidak punya GPU, jadi Cycles berjalan di CPU. Tiap bagian merender 1/20 dari jumlah frame.

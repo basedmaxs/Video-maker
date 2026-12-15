@@ -1,12 +1,13 @@
 ---
 name: video-maker
-description: Buat video cerita pendek vertikal (bahasa Indonesia) dengan Blender lewat repo basedmaxs/Video-maker - karakter 3D kepala bulat bergaris tebal, set 3D, teks per kata, render paralel 20 bagian di GitHub Actions. Pakai saat diminta membuat video, video animasi, atau Shorts dari naskah atau suara, atau mengubah karakter, set, atau mesin di repo itu.
+description: Buat video cerita pendek vertikal (bahasa Indonesia) dengan Blender lewat repo basedmaxs/Video-maker - karakter 2D kepala bulat bergaris tebal di set 3D, gerak kepala dan badan, x-ray, mode dan efek visual, teks per kata, render paralel 20 bagian di GitHub Actions. Pakai saat diminta membuat video, video animasi, atau Shorts dari naskah atau suara, atau mengubah karakter, set, atau mesin di repo itu.
 ---
 
 # Video-maker
 
 ## Persiapan
 1. Sambungkan repo `basedmaxs/Video-maker` dengan akses push, lalu clone. Mesin render ada di repo itu.
+   Untuk still lokal perlu Python 3.13 (`pip install -r requirements.txt`) dan Node 22 (`npm ci`).
 2. Bila `.claude/skills/video-maker/SKILL.md` di repo lebih baru daripada teks ini, ikuti yang di repo.
 3. Untuk acuan gaya, sambungkan `basedmaxs/reference` (baca saja) dan `git pull` dulu: referensi bisa bertambah.
 
@@ -27,8 +28,17 @@ Hasil: MP4 1080x1920, 30 fps, di release `videos`. Yang ditulis per video hanya 
 - Suara pengguna tidak diedit dan tidak diubah temponya.
 
 ## Bentuk karakter
-Ukuran dalam diameter kepala: badan kapsul lebar 0,65 dan tinggi 0,9; kaki 1,3, tipis, hampir lurus, telapak pendek menghadap keluar. Tangan garis melengkung dengan bulatan kecil. Wajah ringkas di tengah kepala: alis tipis melengkung, mata setengah terpejam. Kepala krem dengan bayangan lembut dan kilau di tepi.
-Pengguna menilai kemiripan dengan referensi: setelah mengubah karakter, tampilkan perbandingan berdampingan (frame referensi ukuran penuh di kiri, still di kanan) sebelum menyatakan mirip, dan sebutkan beda yang masih ada.
+Karakter digambar oleh kerangka milik pengguna, `toon/toon.ts` dan `toon/roman.js`. **Kedua file itu jangan diubah.** Tambahan ditulis di
+file kita yang digabung ke lingkup yang sama (`toon/load.mjs`): `cast.js` (tokoh dan pose tangan), `motion.js` (gerak kepala dan badan),
+`wardrobe.js` (rambut, topi, baju, sepatu, aksesori, benda), `xray.js`, `fx.js`. Pakai Pen, kontur, wajah, garis tepi, dan cahaya dari kerangka,
+jangan membuat gaya gambar sendiri. Di set 3D tiap tokoh adalah kartu 2D yang menghadap kamera.
+
+## Gerak, efek, dan mode
+Daftar lengkap ada di `docs/story.md` (di paket skill: `references/story.md`). Cara memakainya:
+- Tiap shot, tokoh utama bergerak: `head`, `body`, `pose`, atau `talk`, dan berubah lewat `beats` pada kata kuncinya.
+- `xray` untuk menjelaskan isi tubuh atau pikiran; set `penampang` untuk hal di bawah tanah; `ukur`, `label`, `lingkaran`, `panah` untuk menunjuk.
+- `mode` menandai pergantian keadaan: `kilasbalik` (masa lalu), `mimpi` (khayalan), `bahaya`, `cctv`, `teropong`, `sorot`, `lup`.
+- Satu penekanan per kalimat. Efek yang menumpuk membuat gambar sulit dibaca.
 
 ## Sebelum mendesain
 Lihat 2-3 `analysis/contact_sheet.jpg` dan beberapa keyframe penuh di repo referensi yang tipe ceritanya mirip. Bandingkan still kamu dengan frame itu sebelum render penuh.
@@ -47,5 +57,8 @@ Push ke branch `video/**` sudah memicu workflow; tidak perlu akses Actions API. 
 ## Render
 Mesinnya Blender Cycles di CPU. Push `"task": "full"` memecah frame menjadi 20 bagian paralel. `samples` (bawaan 8) dan `scale` (bawaan 75 persen, lalu diperbesar) di story.json menaikkan mutu dengan waktu lebih lama.
 
-## Menambah set atau kostum
-Set baru: fungsi baru di `blender/sets.py`. Topi, pakaian, pose: `blender/char.py`; wajah dan motif kain: `blender/draw.py`. Buat di `main` bila berguna untuk video berikutnya, dan cek dengan still.
+## Menambah set, kostum, atau efek
+- Set: fungsi baru di `blender/sets.py` (gambar dataran di `blender/draw.py`).
+- Rambut, topi, baju, benda: tabel di `toon/wardrobe.js`. Pose: `toon/cast.js`. Gerak: `toon/motion.js`.
+- Efek gambar: `toon/fx.js` (daftarkan juga ukurannya di `SPRITES` pada `blender/fx.py`). Mode dan efek layar: `blender/fx.py`.
+Buat di `main` bila berguna untuk video berikutnya, dan cek dengan still.
