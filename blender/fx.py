@@ -15,7 +15,7 @@ INK = (36, 23, 38)
 
 
 def font(size):
-    return ImageFont.truetype(FONT, int(size))
+    return ImageFont.truetype(FONT, max(4, int(size)))
 
 
 def clamp(x, a=0.0, b=1.0):
