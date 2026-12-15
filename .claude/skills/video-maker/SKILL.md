@@ -33,6 +33,16 @@ file kita yang digabung ke lingkup yang sama (`toon/load.mjs`): `cast.js` (tokoh
 `wardrobe.js` (rambut, topi, baju, sepatu, aksesori, benda), `xray.js`, `fx.js`. Pakai Pen, kontur, wajah, garis tepi, dan cahaya dari kerangka,
 jangan membuat gaya gambar sendiri. Di set 3D tiap tokoh adalah kartu 2D yang menghadap kamera.
 
+## Kamera
+Kamera adalah daftar key di `"cam": {"keys": [...]}`; sintaksis, preset, rack focus, kontinuitas, dan transisi ada di `references/story.md`.
+Pegangan saat merancang:
+- Satu bingkai berlangsung 1,4-4 detik. Pindahkan lensa (key baru) sebelum memotong; setiap bingkai menunjukkan hal yang sedang disebut.
+- Mendarat 0,33 detik sebelum kata (`"word": n`), meluncur minimal 0,5 detik, lalu menahan. Saat payoff dan reaksi lensa diam (`reaction`, `payoff`).
+- Ukuran bergantian ws, ms, mcu, insert. Dua potongan di tempat yang sama harus beda satu tingkat ukuran atau 30 derajat, dan tidak melompati sumbu;
+  pemeriksaan otomatis menghentikan render (`python3 blender/stage.py` untuk mengeceknya tanpa Blender).
+- Rack focus (`rack` atau `focus`) saat perhatian pindah ke benda yang disebut. Gerak spesial (`orbit`, `dollyzoom`, `crane`, `low`) secukupnya, bukan tiap shot.
+- Pergantian tempat: dissolve atau wipe; `match`, `pushthrough`, dan `follow` bila ada benda atau tokoh yang bisa disambungkan. Jangan memakai satu jenis untuk semua.
+
 ## Gerak, efek, dan mode
 Daftar lengkap ada di `docs/story.md` (di paket skill: `references/story.md`). Cara memakainya:
 - Tiap shot, tokoh utama bergerak: `head`, `body`, `pose`, atau `talk`, dan berubah lewat `beats` pada kata kuncinya.

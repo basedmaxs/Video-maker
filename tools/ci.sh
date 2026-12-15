@@ -24,6 +24,7 @@ prep)
     grep -q '^source=whisper' out/timing.log || [ "$(get allow_estimate False)" = True ] || { echo "::error::Whisper did not run, word times would only be estimates (allow_estimate: true accepts them)"; exit 1; }
     cp out/timing/words.json video/words.json
   fi
+  [ "$TASK" = timing ] || python3 blender/stage.py   # camera, continuity and transitions: stop here instead of in 20 render jobs
   case "$TASK" in
     timing) [ -n "$VOICE" ] || { echo "::error::timing needs a voice file"; exit 1; } ;;
     stills) ;;

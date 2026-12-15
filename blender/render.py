@@ -15,7 +15,7 @@ import time
 import bpy
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,94 +23,15 @@ sys.path.insert(0, HERE)
 import kit  # noqa: E402
 import char  # noqa: E402
 import fx  # noqa: E402
+import stage  # noqa: E402
+import trans  # noqa: E402
 from draw import rnd  # noqa: E402
 from kit import P  # noqa: E402
 from sets import SETS  # noqa: E402
+from stage import actor_state  # noqa: E402
 
 W, H = 1080, 1920
 FONT = os.path.join(HERE, "fonts", "ArchivoBlack-Regular.ttf")
-
-
-def clamp(x):
-    return max(0.0, min(1.0, x))
-
-
-def ease(k):
-    return k * k * (3 - 2 * k)
-
-
-def smooth(steps, t, default, length):
-    """value that changes at the given times: (previous, current, progress 0..1 of the change)"""
-    prev = cur = default
-    at = -1e9
-    for when, value in steps:
-        if t >= when and value != cur:
-            prev, cur, at = cur, value, when
-    return prev, cur, clamp((t - at) / length)
-
-
-def actor_state(a, t, i, words, T):
-    """where an actor is and what it does at shot time t (T = video time). Returns state, position, (sx, sy), roll"""
-    beats = sorted(a.get("beats", []), key=lambda b: b["at"])
-    s = dict(expr=a.get("expr", "datar"), xray=a.get("xray"), item=a.get("item"), itemL=a.get("itemL"), sit=bool(a.get("sit")), walk=None)
-    x, y, z, sy, air = a.get("x", 0.0), a.get("y", 0.0), a.get("z", 0.0), 1.0, 0.0
-    gesture = {k: (a[k], 0.0) for k in ("head", "body") if a.get(k)}
-    fall = None
-    for b in beats:
-        if t >= b["at"]:
-            s.update({k: v for k, v in b.items() if k in ("expr", "item", "itemL", "sit", "tilt", "xray")})
-            for k in ("head", "body"):
-                if k in b:
-                    gesture[k] = (b[k], b["at"])
-            if b.get("fall"):
-                fall = b["at"]
-        d = t - b["at"]  # anticipation before the beat, squash and stretch after it
-        if -0.12 < d < 0:
-            sy *= 1 - 0.07 * ((d + 0.12) / 0.12)
-        elif 0 <= d < 0.8:
-            sy *= 1 + 0.1 * math.sin(d * 17) * math.exp(-d * 7)
-            if b.get("jump") and d < 0.4:
-                air = math.sin(d / 0.4 * math.pi)
-                y += air * 0.32
-    prev, pose, mix = smooth([(b["at"], b["pose"]) for b in beats if "pose" in b], t, a.get("pose", "santai"), 0.26)
-    s.update(pose=pose)
-    if mix < 1:
-        s.update({"from": prev, "mix": round(mix, 3)})
-    g0, g1, k = smooth([(b["at"], b["look"]) for b in beats if "look" in b], t, a.get("look", 0.0), 0.3)
-    s["look"] = g0 + (g1 - g0) * ease(k)
-    s["side"] = -1 if a.get("look", a.get("x", 0.0) * -1) < 0 else 1
-    if a.get("walk"):
-        w = a["walk"]
-        k = clamp((t - w["t"][0]) / (w["t"][1] - w["t"][0]))
-        x = w["from"][0] + (w["to"][0] - w["from"][0]) * k
-        z = w["from"][1] + (w["to"][1] - w["from"][1]) * k
-        if 0 < k < 1:
-            run = bool(w.get("run"))
-            s["walk"] = math.hypot(w["to"][0] - w["from"][0], w["to"][1] - w["from"][1]) * k / (1.4 if run else 0.9)
-            s["run"] = run
-            s["look"] = math.copysign(0.8, w["to"][0] - w["from"][0])
-    s["t"] = math.floor(T * 15 + 1e-6) / 15
-    for k, (name, at) in gesture.items():
-        if name and name != "none":
-            s[k] = dict(name=name, t=round(max(0.0, t - at), 3))
-    if air:
-        s["air"] = round(air, 3)
-    if not s["xray"]:
-        del s["xray"]
-    talk = a.get("talk")
-    if talk and talk[0] <= t < talk[1]:
-        speaking = not words or any(wd["s"] <= T < wd["e"] for wd in words)
-        s["talk"] = [0.25, 1.0, 0.5, 1.0, 0.0, 0.75][int(T * 10 + i) % 6] if speaking else 0.0
-    bl = (T + rnd(i, 5) * 3) % (2.4 + rnd(i, 7))
-    s["blink"] = 0.5 if bl < 0.07 else 1.0 if bl < 0.14 else 0.0
-    if "tilt" in s:
-        s["tilt"] = float(s["tilt"])
-    roll = 0.0
-    if fall is not None:  # topple like a board, one small bounce
-        d = t - fall
-        roll = 86 * min(1.0, (d / 0.38) ** 2) - (7 * math.sin((d - 0.38) / 0.22 * math.pi) if 0.38 < d < 0.6 else 0.0)
-        roll *= -1 if s["side"] > 0 else 1
-    return s, (x, y, z), (1 / math.sqrt(sy), sy), roll
 
 
 def sprite_scale(root, cam_pos, cam_data, size):
@@ -197,7 +118,9 @@ def setup_render(story):
 
 
 class Shot:
-    def __init__(self, story, spec):
+    def __init__(self, story, plan):
+        spec = plan["spec"]
+        self.plan = plan
         bpy.ops.wm.read_factory_settings(use_empty=True)
         kit.clear_cache()
         setup_render(story)
@@ -241,22 +164,26 @@ class Shot:
 
     def pose(self, t, T, words):
         spec, data = self.spec, self.cam.data
-        A = spec["cam"]["from"]
-        B = spec["cam"].get("to", A)
-        k = ease(clamp(t / spec["dur"]))
-        p = [a + (b - a) * k for a, b in zip(A, B)]
+        cam = self.plan["camera"].at(t)
         shake = 0.0
-        for s in spec.get("shake", []):
-            if s <= t < s + 0.5:
-                shake = 0.09 * math.exp(-(t - s) * 9)
-        pos = P(p[0] + math.sin(T * 1.1) * 0.012 + math.sin(t * 90) * shake, p[1] + math.sin(T * 1.7) * 0.008 + math.cos(t * 77) * shake, p[2])
-        target = P(p[3], p[4], p[5])
+        for s0 in spec.get("shake", []):
+            if s0 <= t < s0 + 0.5:
+                shake = 0.09 * math.exp(-(t - s0) * 9)
+        pos = P(cam.pos[0] + math.sin(t * 90) * shake, cam.pos[1] + math.cos(t * 77) * shake, cam.pos[2])
+        target = P(*cam.look)
         self.cam.location = pos
-        self.cam.rotation_euler = (target - pos).to_track_quat("-Z", "Y").to_euler()
-        data.angle_y = math.radians(p[6] if len(p) > 6 else 40)
-        data.dof.use_dof = True
-        data.dof.focus_distance = spec.get("focus") or (target - pos).length
-        data.dof.aperture_fstop = spec.get("fstop", 1.4)
+        q = (target - pos).to_track_quat("-Z", "Y")
+        if cam.roll:
+            q = q @ Quaternion(Vector((0, 0, 1)), cam.roll)
+        self.cam.rotation_euler = q.to_euler()
+        data.angle_y = math.radians(cam.fov)
+        data.dof.use_dof = spec.get("dof", True) is not False
+        data.dof.focus_distance = spec.get("focus") or self.plan["camera"].focus_distance(t, cam)
+        fstop = spec.get("fstop", 1.4)
+        tr = self.plan.get("trans")
+        if tr is not None and tr.kind == "pushthrough" and t < 0.3:
+            fstop = 6.0  # coming out of a surface at a hand's breadth: a wide aperture would only smear it
+        data.dof.aperture_fstop = fstop
         self.env["update"](T)
         for i, (a, c, s) in enumerate(self.actors):
             state, (x, y, z), (sx, sy), roll = actor_state(a, t, i, words, T)
@@ -292,8 +219,8 @@ def captions(words):
     return groups
 
 
-def post(path, bloom, groups, T, out, shot=None, t=0.0):
-    """bloom, vignette and the caption, at full size"""
+def finish(path, bloom, shot, t, fps=30):
+    """bloom, vignette, motion blur of a fast camera, then the shot's modes and effects, at full size (no caption yet)"""
     im = Image.open(path).convert("RGB").resize((W, H), Image.LANCZOS)
     a = np.asarray(im, np.float32) / 255
     small = np.asarray(im.resize((W // 8, H // 8), Image.BILINEAR), np.float32) / 255
@@ -304,9 +231,16 @@ def post(path, bloom, groups, T, out, shot=None, t=0.0):
     r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H / 2) / H) ** 2) / 0.707
     a *= (1 - 0.3 * np.clip((r - 0.45) / 0.55, 0, 1) ** 1.5)[..., None].astype(np.float32)
     im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
-    if shot is not None:
-        bpy.context.view_layer.update()
-        im = fx.apply(im, shot.spec, t, shot.anchor)
+    sx, sy = shot.plan["camera"].speed(t, fps)
+    mag = max(abs(sx), abs(sy))
+    if mag > 20:     # only a fast turn (a whip) smears; an ordinary pan or orbit stays sharp
+        k = min(90.0, (mag - 20) * 0.8) / mag
+        im = trans.smear(im, -sx * k, sy * k)
+    bpy.context.view_layer.update()
+    return fx.apply(im, shot.spec, t, shot.anchor)
+
+
+def caption(im, groups, T, out):
     for k, (text, s, e) in enumerate(groups):
         if s <= T < min(e + 0.35, groups[k + 1][1] if k + 1 < len(groups) else 1e9):
             size = 82
@@ -320,23 +254,26 @@ def post(path, bloom, groups, T, out, shot=None, t=0.0):
     im.save(out, quality=93)
 
 
+def picture(shot, t, T, words, tmp):
+    shot.pose(t, T, words)
+    bpy.context.scene.render.filepath = tmp
+    bpy.ops.render.render(write_still=True)
+    return finish(tmp, shot.env["bloom"], shot, t)
+
+
 def main():
     video = os.environ.get("VIDEO", "video")
     story = json.load(open(f"{video}/story.json", encoding="utf-8"))
     words = json.load(open(f"{video}/words.json", encoding="utf-8")) if os.path.exists(f"{video}/words.json") else []
     fps = story.get("fps", 30)
-    shots, start = [], 0
-    for spec in story["shots"]:
-        n = int(spec["dur"] * fps + 0.5)
-        shots.append((start, n, spec))
-        start += n
-    total = start
+    plans = stage.build(story, words, fps)
+    total = sum(p["n"] for p in plans)
     mode = sys.argv[1] if len(sys.argv) > 1 else "total"
     if mode == "total":
         print(total)
         return
     if mode == "stills":
-        want = [int(x) for x in sys.argv[2].split(",") if x] if len(sys.argv) > 2 and sys.argv[2] else [a + n // 2 for a, n, _ in shots]
+        want = [int(x) for x in sys.argv[2].split(",") if x] if len(sys.argv) > 2 and sys.argv[2] else [p["start"] + p["n"] // 2 for p in plans]
     else:
         a, b = (int(x) for x in sys.argv[2].split("-"))
         want = list(range(a, b + 1))
@@ -344,18 +281,30 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     tmp = os.path.abspath(f"out/_render_{os.getpid()}.png")
     groups = captions(words)
-    cur, key, t0 = None, None, time.time()
+    cur, t0 = None, time.time()
     for done, f in enumerate(want, 1):
         if not 0 <= f < total:
             raise SystemExit(f"frame {f} outside 0-{total - 1}")
-        k = max(i for i, (a, _, _) in enumerate(shots) if f >= a)
-        a, _, spec = shots[k]
-        if key != k:
-            cur, key = Shot(story, spec), k
-        cur.pose((f - a) / fps, f / fps, words)
-        bpy.context.scene.render.filepath = tmp
-        bpy.ops.render.render(write_still=True)
-        post(tmp, cur.env["bloom"], groups, f / fps, f"{outdir}/f{f:05d}.jpg", cur, (f - a) / fps)
+        k = max(i for i, p in enumerate(plans) if f >= p["start"])
+        plan = plans[k]
+        j, t = f - plan["start"], (f - plan["start"]) / fps
+        tr = plan.get("trans")
+        if tr is not None and tr.kind in trans.FRAMES and j < tr.frames:
+            before = plans[k - 1]                              # the shot before carries on under the transition
+            cur = Shot(story, before)
+            a_im = picture(cur, before["dur"] + j / fps, f / fps, words, tmp)
+            cur = Shot(story, plan)
+            im = tr.blend(a_im, picture(cur, t, f / fps, words, tmp), j)
+        else:
+            if cur is None or cur.plan is not plan:
+                cur = Shot(story, plan)
+            im = picture(cur, t, f / fps, words, tmp)
+            eff = trans.edge_effect(tr, plan.get("out_trans"), j, plan["n"])
+            if eff and eff[0] == "fill":
+                im = trans.fill(im, eff[1])
+            elif eff:
+                im = trans.smear(im, eff[1], eff[2])
+        caption(im, groups, f / fps, f"{outdir}/f{f:05d}.jpg")
         print(f"FRAME {f} ({done}/{len(want)}) {(time.time() - t0) / done:.2f} s/frame", flush=True)
     os.remove(tmp)
 

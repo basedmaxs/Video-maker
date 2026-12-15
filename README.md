@@ -12,7 +12,7 @@ Isi `video/story.json`: lihat `docs/story.md`. Lokal (Python 3.13 dan Node 22): 
 `python3 blender/render.py stills`.
 
 ## Isi
-`toon/` penggambar karakter (kerangka `toon.ts` / `roman.js` dan tambahannya) - `blender/` set, renderer, mode dan efek - `audio/` suara sintesis - `tools/` alur - `video/` cerita yang sedang dibuat.
+`toon/` penggambar karakter (kerangka `toon.ts` / `roman.js` dan tambahannya) - `blender/` set, renderer, kamera (`cams.py`), transisi (`trans.py`), perencana dan pemeriksa kontinuitas (`stage.py`), mode dan efek - `audio/` suara sintesis - `tools/` alur - `video/` cerita yang sedang dibuat.
 
 ## Waktu render
 Runner GitHub tidak punya GPU, jadi Cycles berjalan di CPU. Tiap bagian merender 1/20 dari jumlah frame.

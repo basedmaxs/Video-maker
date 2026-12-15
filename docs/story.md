@@ -3,16 +3,82 @@
 ```json
 { "title": "judul", "task": "stills", "fps": 30, "lang": "id", "voice_asset": "", "stills": "30,120",
   "cast": { "sari": { "shirt": "kebaya", "color": "#b3404a", "bottom": "kain", "pants": "#5a3a66", "hair": "sanggul", "gender": "wanita" } },
-  "shots": [ { "dur": 3, "set": "desa", "cam": { "from": [x,y,z, lx,ly,lz, fov], "to": [...] }, "shake": [1.4],
+  "shots": [ { "dur": 3, "set": "desa", "cam": { "keys": [ ... ] }, "rack": [ ... ], "in": { "kind": "dissolve" }, "shake": [1.4],
                "actors": [ ... ], "crowd": { "n": 16, "area": [x0,x1,z0,z1], "mood": "senyum" },
                "mode": "malam", "fx": [ { "fx": "tanya", "who": "sari", "at": 1.2, "dur": 1.0 } ] } ],
-  "seed": 3, "music_level": -15, "samples": 8, "scale": 75,
+  "seed": 3, "handheld": true, "cam_check": "error", "music_level": -15, "samples": 8, "scale": 75,
   "sections": [ { "a": 0, "mood": "ceria" } ], "sfx": [ { "t": 1.4, "sfx": "boom", "level": -9 } ] }
 ```
 
-Koordinat meter; kamera menghadap -z. Bingkai vertikal sempit: setengah lebar yang terlihat kira-kira 0,2 x jarak kamera (fov 40),
-jadi dua tokoh berjarak 1,2 m butuh kamera sekitar 6-7 m. Waktu `at`, `t` di aktor, `mode`, dan `fx` dihitung dari awal shot;
+Koordinat meter (x kanan, y atas, z ke arah penonton). Bingkai vertikal sempit. Waktu `at`, `t` di aktor, `mode`, dan `fx` dihitung dari awal shot;
 `sfx.t` dan `sections.a` dari awal video. Nama yang salah ketik menghentikan render dengan daftar pilihan yang benar.
+
+## Kamera
+`"cam"` adalah daftar **key**. Tiap key menyebut satu bingkai (preset) dan kapan lensa **mendarat** di bingkai itu:
+
+```json
+"cam": { "keys": [
+  { "s": "establish", "who": "sari" },
+  { "s": "insert", "at3": [1.0, 0.9, 0.5], "word": 12 },
+  { "s": "reaction", "who": "tani", "at": 3.0, "cut": true, "az": -8 } ] }
+```
+- Waktu: `"word": n` (indeks kata di words.json; lensa mendarat 0,33 detik sebelum kata itu diucapkan) atau `"at": detik` (dari awal shot).
+  Key pertama otomatis di detik 0. Satu shot di satu tempat boleh punya beberapa key; itu lebih baik daripada memotong.
+- `"dur"` lama meluncur dari bingkai sebelumnya (bawaan 1,0 detik, minimal 0,5). `"ease"`: smooth (bawaan) linear in out inout atau `[x1,y1,x2,y2]`.
+  `"cut": true` memotong langsung pada waktu itu.
+- Setelah mendarat lensa merayap maju pelan (hanya bingkai diam) dan bergoyang seperti dipegang tangan (sangat kecil, paling besar 0,3 % bingkai,
+  berbeda tiap shot, hanya saat menahan). `"still": true` mematikan keduanya; `reaction` dan `payoff` selalu diam.
+  Matikan goyang: `"handheld": false` di shot atau di story.
+- Sasaran: `"who": nama` (+ `"part"`: feet body chest head), atau `"at3": [x,y,z]`; geser dengan `dx`, `up`, `dz`.
+- Cara lama `{"from": [...], "to": [...]}` tetap berjalan (satu gerak lurus selama shot).
+
+**Ukuran** (tinggi yang tampak): `ews` 9 m, `ws` 4,4 (seluruh badan kecil), `ms` 2,4 (seluruh badan besar), `mcu` 1,3 (kepala dan dada),
+`cu` 0,75 (wajah), `insert` 0,9 (benda). Angka bebas juga boleh. `az` = sudut sisi lensa (0 lurus dari depan, + ke kanan), `h` tinggi lensa, `fov`.
+
+| preset | fungsi | parameter utama |
+|---|---|---|
+| `ews ws ms mcu cu frame` | bingkai diam | `who/at3, az, h, fov, size, push` |
+| `establish` | membuka tempat, miring, sedikit maju | `who/at3, size, az, push` |
+| `insert` | dekat pada benda yang baru disebut | `at3/who, az, size` |
+| `reaction` | wajah, diam | `who, az` |
+| `closeup` | kepala memenuhi bingkai | `who, az` |
+| `low` | lensa setinggi lutut menatap ke atas | `who, size, h` |
+| `action` | di samping garis dua tokoh, jarak otomatis | `who, to, side, tilt` |
+| `payoff` | mundur dari dekat ke lebar sambil miring sedikit, diam | `who, size, size1, roll` |
+| `track` | mengikuti tokoh yang bergerak (tertinggal `lag` 0,1 detik) | `who, size, az, lag` |
+| `reveal` | menjauh dari benda sambil fov melebar | `who/at3, size, size1, fov, fov1, over` |
+| `orbit` / `mechanism` | mengelilingi titik (untuk benda dan ruangan, bukan tokoh) | `who/at3, size, a0, a1, h, h1, radius1, roll1` |
+| `crane` | lensa naik atau turun sambil menatap | `who/at3, dy, size` |
+| `dollyzoom` | vertigo: ukuran tokoh tetap, latar meregang (sekali per film) | `who/at3, d0, d1, size` |
+| `pan` | lensa diam, titik tatap berpindah (sendeng bila `dur` 0,3-0,5 + `ease: inout`) | `look1` (tokoh, titik, atau {who}) |
+| `move` | luncur lurus antar titik mutlak | `pos, look, fov, pos1, look1, fov1` |
+| `path` | terbang menyusuri lengkung | `pts, look` atau `looks`, `fov, fov1` |
+
+Gerak bebas (`orbit`, `reveal`, `crane`, `move`, `pan`, `path`, `dollyzoom`, `payoff`) berjalan selama key itu menahan; ubah lamanya dengan `"over": detik`
+dan kurvanya dengan `"curve"`. Pan dan whip yang cepat otomatis diberi kabur gerak.
+
+**Rack focus** (fokus berpindah): `"rack": [{"to": {"who": "tani"}, "word": 12, "dur": 0.4}]` di shot, atau `"focus": {"who": "tani"}` di dalam key
+(fokus berpindah tepat ketika key itu mendarat). `to`: nama tokoh, `{who}`, `{at3}`, atau `"subject"` untuk kembali ke titik tatap. Tanpa rack,
+fokus ada di titik tatap. `"fstop"` (bawaan 1.4) mengatur seberapa kabur latar, `"dof": false` mematikannya.
+
+**Kontinuitas** (diperiksa sebelum render, dan oleh `python3 blender/stage.py`): dua potongan berurutan di tempat yang sama (shot ke shot, atau key `cut`)
+harus berbeda satu tingkat ukuran (rasio tinggi tampak 1,6x) **atau** sudut pandang 30 derajat; dan lensa tidak boleh pindah sisi garis antara dua
+tokoh utama (`"axis": ["a","b"]` mengganti pasangan bawaan, dua aktor pertama). Kalau sengaja: `"cross": "alasan"` di shot atau key itu.
+`"cam_check": "warn"` di story hanya mencetak masalahnya. Shot lebih dari 6 detik di satu bingkai juga diperingatkan.
+
+## Transisi antar shot
+Ditulis di shot yang **dimasuki**: `"in": {"kind": ...}`. Tanpa `in` = potong langsung. Jumlah frame shot tidak berubah.
+
+| kind | hasil | opsi |
+|---|---|---|
+| `dissolve` | shot sebelumnya melebur ke shot ini (6-8 frame) | `frames` (2-20, bawaan 8) |
+| `wipe` | bilah melintas di depan lensa dan membuka shot ini | `dir` kanan kiri atas bawah, `frames` 10, `color` |
+| `match` | potong; benda yang sama berada di tempat dan ukuran layar yang sama | `from` {who/at3} di shot sebelumnya, `to` {who/at3} di shot ini, `az`, `scale` |
+| `pushthrough` | lensa jatuh ke dalam benda, permukaannya memenuhi layar 2 frame, tempat baru keluar dari benda | `through` {who/at3}, `from` {who/at3}, `dur` 0,6, `size1` |
+| `follow` | lensa mengikuti tokoh yang sama keluar dari tempat lama ke tempat baru, sedikit kabur di kedua sisi | `who`, `size`, `az`, `dir`, `dur` |
+
+Pakai dissolve atau wipe untuk pergantian tempat; satu jenis saja untuk semua pergantian terasa membosankan, jadi campur. `match`, `pushthrough`,
+dan `follow` mengubah key kamera di dua shot sekaligus; shot sebelumnya perlu sisa `dur` setelah key terakhirnya.
 
 ## Set
 `desa` (siang), `kemah` (malam, api), `kapal` (dek, laut), `dalam` (ruangan kayu), `penampang` (tanah dibelah: desa di atas, rongga di bawah).
