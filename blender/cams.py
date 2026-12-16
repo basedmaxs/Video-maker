@@ -239,7 +239,7 @@ def drift(ctx, p, t, u):
     cam = _frame(ctx, p, t, u, p.get("size", "ms"), p.get("az", -20.0), p.get("fov", 40.0), p.get("h"), p.get("part"))
     f, r, up = cam.basis()
     vh = cam.visible()
-    return cam.shifted(vadd(vmul(r, p.get("dx", 0.12) * vh * ASPECT * u), vmul(up, p.get("dy", 0.0) * vh * u)))
+    return cam.shifted(vadd(vmul(r, p.get("dx", 0.2) * vh * ASPECT * u), vmul(up, p.get("dy", 0.0) * vh * u)))
 
 
 @preset("track")

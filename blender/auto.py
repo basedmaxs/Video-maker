@@ -45,11 +45,11 @@ def pattern(who, to, things, rng):
     az = rng.choice((-1, 1))
     P = [
         dict(s="swoop", who=who, size="mcu", az=18 * az),
-        dict(s="ms", who=who, az=-22 * az),
+        dict(s="drift", who=who, size="ms", az=-22 * az, dx=0.22),
         dict(s="whip", who=to or who, size="ms", az=20 * az),
-        dict(s="drift", who=who, size="ms", az=-15 * az, dx=0.12),
+        dict(s="drift", who=who, size="ms", az=-15 * az, dx=-0.22),
         dict(s="low", who=to or who, size="ws", az=-12 * az),
-        dict(s="ws", who=who, az=25 * az),
+        dict(s="drift", who=who, size="ws", az=25 * az, dx=0.2),
     ]
     for th in things or []:
         P.insert(2, dict(s="insert", at3=list(th), az=25 * az))
@@ -67,7 +67,7 @@ def expand(auto, spec, words, t0, dur, seed):
     to = auto.get("to") or ((spec.get("actors") or [{}, {}])[1].get("who") if len(spec.get("actors") or []) > 1 else None)
     rng = random.Random(seed)
     pat = pattern(who, to, auto.get("things"), rng)
-    first = dict(s="establish", who=who, size="ws", az=rng.choice((-30, 30))) if dur >= 5 and auto.get("open", "establish") == "establish" else dict(s="ms", who=who, az=rng.choice((-15, 15)))
+    first = dict(s="establish", who=who, size="ws", az=rng.choice((-30, 30)), push=0.14) if dur >= 5 and auto.get("open", "establish") == "establish" else dict(s="ms", who=who, az=rng.choice((-15, 15)))
     keys = [first]
     n = rng.randrange(len(pat))
     for kind, ref, t in landings(words, t0, dur, float(auto.get("every", 2.4)), rng):
