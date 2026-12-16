@@ -7,33 +7,38 @@
  "seed": 3,
  "music_level": -15,
  "cast": {
-  "lurah": {
+  "a": {
    "shirt": "kebaya",
-   "color": "#7a2d6c",
-   "accent": "#f3dca0",
-   "hat": "blangkon",
-   "hatColor": "#5a3420",
-   "beard": "kumis",
-   "scale": 1.06
+   "color": "#b3404a",
+   "bottom": "kain",
+   "pants": "#5a3a66",
+   "hair": "sanggul",
+   "gender": "wanita",
+   "acc": [
+    "anting"
+   ]
   },
-  "sari": {
-   "shirt": "lurik",
-   "color": "#2f9e8f",
-   "accent": "#1f7268",
-   "hair": "kuncir",
-   "scale": 0.92
+  "b": {
+   "shirt": "koko",
+   "color": "#3f8a5a",
+   "bottom": "sarung",
+   "pants": "#3566a8",
+   "hat": "peci"
   },
-  "koki": {
-   "shirt": "celemek",
-   "color": "#f2efe8",
-   "hat": "koki"
+  "c": {
+   "dress": "#e2a63a",
+   "dressStyle": "daster",
+   "hair": "kepangdua",
+   "gender": "wanita",
+   "scale": 0.9
   },
-  "tani": {
-   "shirt": "rompi",
-   "color": "#efe3c8",
-   "accent": "#3d6b45",
-   "hat": "caping",
-   "hatColor": "#d8a84e"
+  "d": {
+   "shirt": "jas",
+   "color": "#3b4a6b",
+   "hair": "klimis",
+   "acc": [
+    "kacamata"
+   ]
   }
  },
  "shots": [
@@ -218,5 +223,7 @@
    "sfx": "pop",
    "level": -12
   }
- ]
+ ],
+ "samples": 4,
+ "scale": 40
 }
