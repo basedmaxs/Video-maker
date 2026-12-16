@@ -46,6 +46,10 @@ Koordinat meter (x kanan, y atas, z ke arah penonton). Bingkai vertikal sempit. 
 | `action` | di samping garis dua tokoh, jarak otomatis | `who, to, side, tilt` |
 | `payoff` | mundur dari dekat ke lebar sambil miring sedikit, diam | `who, size, size1, roll` |
 | `track` | mengikuti tokoh yang bergerak (tertinggal `lag` 0,1 detik) | `who, size, az, lag` |
+| `whip` | ayunan cepat (0,3-0,8 detik) ke bingkai baru: bank, lintasan melengkung, kabur gerak | `who/at3, size, az, fov, dur` |
+| `swoop` | mendarat rendah dan dekat dengan lensa lebar (tokoh condong ke lensa); luncurannya melengkung dan miring | `who/at3, size, az, h, fov` |
+| `lowpass` | merayap di tanah menuju sasaran, mulai menatap tanah lalu mendongak ke sasaran | `who/at3, d0, d1, h, h1, lookh, lookh1, fov, az` |
+| `drift` | bingkai yang bergeser pelan ke samping (`dx`) atau naik (`dy`), pecahan bingkai selama menahan | `who/at3, size, az, dx, dy` |
 | `reveal` | menjauh dari benda sambil fov melebar | `who/at3, size, size1, fov, fov1, over` |
 | `orbit` / `mechanism` | mengelilingi titik (untuk benda dan ruangan, bukan tokoh) | `who/at3, size, a0, a1, h, h1, radius1, roll1` |
 | `crane` | lensa naik atau turun sambil menatap | `who/at3, dy, size` |
@@ -53,6 +57,19 @@ Koordinat meter (x kanan, y atas, z ke arah penonton). Bingkai vertikal sempit. 
 | `pan` | lensa diam, titik tatap berpindah (sendeng bila `dur` 0,3-0,5 + `ease: inout`) | `look1` (tokoh, titik, atau {who}) |
 | `move` | luncur lurus antar titik mutlak | `pos, look, fov, pos1, look1, fov1` |
 | `path` | terbang menyusuri lengkung | `pts, look` atau `looks`, `fov, fov1` |
+
+**Gaya referensi** (diukur dari empat video contoh): lensa hampir selalu bergerak. Tiap 2-4 detik ada gerakan cepat 0,3-1 detik
+(start cepat, mengendap lama, miring ke arah belokan, lintasan melengkung, kabur gerak), lalu melayang pelan sampai gerakan berikutnya.
+Potongan keras jarang (4-8 detik sekali), pergantian tempat sering lewat lensa yang terbang atau lewat benda yang melintas di depan lensa
+(`pushthrough` dengan benda gelap besar). Sudut rendah dan lensa lebar (fov 55-65) dipakai berulang. Gerakan luncur apa pun bisa diatur dengan
+`ease` (`whip` = peluncuran cepat dan pendaratan panjang, `snap`), `bank` (derajat miring di tengah luncuran), `arc` (lengkung lintasan, pecahan jarak),
+`kick` (derajat fov melebar di tengah luncuran), dan `blur` (0-1, kabur gerak karena lensa berpindah, bukan hanya berputar).
+`whip`, `swoop`, `lowpass` sudah membawa nilai itu; bingkai lain bisa memakainya dengan menulis `"bank": 6, "arc": 0.12, "blur": 1`.
+
+**Sutradara otomatis**: `"cam": {"auto": "kinetik", "who": "sari", "to": "tani"}` menyusun key dari waktu kata: tiap sekitar `every` detik
+(bawaan 2,8; paling cepat 1,6, paling lambat 4,2) pada awal frasa lensa mendarat di bingkai baru yang berputar antara swoop, ms, whip ke lawan bicara,
+drift, low, ws (dan `insert` untuk tiap titik di `"things": [[x,y,z]]`). Shot lebih dari 5 detik mulai dengan `establish`. `"payoff": true` menjadikan
+key terakhir `payoff`. Key tambahan di `"keys"` dalam `cam` yang sama ditambahkan di akhir. Hasil per shot bisa dilihat dengan `python3 blender/stage.py`.
 
 Gerak bebas (`orbit`, `reveal`, `crane`, `move`, `pan`, `path`, `dollyzoom`, `payoff`) berjalan selama key itu menahan; ubah lamanya dengan `"over": detik`
 dan kurvanya dengan `"curve"`. Pan dan whip yang cepat otomatis diberi kabur gerak.

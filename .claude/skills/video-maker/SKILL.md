@@ -41,6 +41,9 @@ Pegangan saat merancang:
 - Ukuran bergantian ws, ms, mcu, insert. Dua potongan di tempat yang sama harus beda satu tingkat ukuran atau 30 derajat, dan tidak melompati sumbu;
   pemeriksaan otomatis menghentikan render (`python3 blender/stage.py` untuk mengeceknya tanpa Blender).
 - Rack focus (`rack` atau `focus`) saat perhatian pindah ke benda yang disebut. Gerak spesial (`orbit`, `dollyzoom`, `crane`, `low`) secukupnya, bukan tiap shot.
+- Gaya referensi (empat video contoh): lensa hampir tidak pernah diam. Tiap 2-4 detik satu gerakan cepat (`whip`, `swoop`, `lowpass`; 0,3-1 detik,
+  bank, lengkung, kabur) lalu melayang pelan (`drift`); sudut rendah dan lensa lebar; potongan keras jarang. Untuk cepat: `"cam": {"auto": "kinetik", "who": "a", "to": "b"}`
+  menyusun key dari timing kata; tulis key sendiri bila perlu kendali.
 - Pergantian tempat: dissolve atau wipe; `match`, `pushthrough`, dan `follow` bila ada benda atau tokoh yang bisa disambungkan. Jangan memakai satu jenis untuk semua.
 
 ## Gerak, efek, dan mode

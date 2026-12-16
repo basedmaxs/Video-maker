@@ -9,6 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import auto  # noqa: E402
 import cams  # noqa: E402
 import trans  # noqa: E402
 from draw import rnd  # noqa: E402
@@ -147,7 +148,13 @@ def build(story, words, fps):
                 raise SystemExit(f"shot {i + 1} needs \"{need}\"")
         n = int(spec["dur"] * fps + 0.5)
         stage = Stage(story, spec, start / fps, words)
-        plans.append(dict(i=i, spec=spec, start=start, n=n, dur=n / fps, fps=fps, stage=stage, keys=cams.normalize(spec["cam"], n / fps)))
+        cam = spec["cam"]
+        if isinstance(cam, dict) and "auto" in cam:
+            seed = int(story.get("seed", 3)) * 1000 + i
+            keys = auto.expand(cam, spec, words, start / fps, n / fps, seed) + [dict(k) for k in cam.get("keys", [])]
+        else:
+            keys = cams.normalize(cam, n / fps)
+        plans.append(dict(i=i, spec=spec, start=start, n=n, dur=n / fps, fps=fps, stage=stage, keys=keys))
         start += n
     make = lambda p: make_camera(p, story, words)  # noqa: E731
     trans.apply(plans, make)
@@ -165,6 +172,9 @@ def lint(plans, story):
             cam.base(t)
         if p["dur"] > 6 and len(cam.keys) == 1:
             notes.append(f"{lab} lasts {p['dur']:.1f} s on one framing: add a camera key (a framing lasts 1.4-4 s, never over 6)")
+        for j, k in enumerate(cam.keys):
+            if k.span > 5.0 and not k.over and k.p.get("s") not in ("move", "path", "orbit", "mechanism", "lowpass"):
+                notes.append(f"{lab}, key {j + 1} holds {k.span:.1f} s without moving: the reference lens travels or drifts every 2-4 s")
         for j, k in enumerate(cam.keys):
             if j and k.cut:
                 a, b = cam.base(k.L - 1e-3), cam.base(k.L)

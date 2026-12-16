@@ -73,9 +73,13 @@ def smear(im, dx, dy):
         return im
     a = np.asarray(im, np.float32)
     acc = np.zeros_like(a)
-    steps = min(9, n)
+    steps = min(33, max(9, n // 3))
+    pad = int(max(abs(dx), abs(dy)) / 2) + 2
+    e = np.pad(a, ((pad, pad), (pad, pad), (0, 0)), mode="edge")       # edges repeat instead of wrapping round
+    h, w = a.shape[:2]
     for s in np.linspace(-0.5, 0.5, steps):
-        acc += np.roll(a, (int(round(dy * s)), int(round(dx * s))), (0, 1))
+        oy, ox = int(round(dy * s)), int(round(dx * s))
+        acc += e[pad - oy:pad - oy + h, pad - ox:pad - ox + w]
     return Image.fromarray(np.clip(acc / steps, 0, 255).astype(np.uint8))
 
 

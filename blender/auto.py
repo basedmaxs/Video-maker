@@ -1,0 +1,84 @@
+"""Camera director: turns a shot and the timing of its words into camera keys in the style of the reference videos.
+
+    "cam": {"auto": "kinetik", "who": "sari", "to": "tani", "things": [[x, y, z]], "every": 2.8, "payoff": false}
+
+The lens lands on a new framing at the start of a phrase about every `every` seconds (never sooner than 1.6 s, never later
+than 4.2 s), each time by a travelling glide (whip, swoop, lowpass) or a settled framing (ms, drift, establish). Between
+landings it only drifts. Pure Python: no Blender needed."""
+import random
+
+MIN_HOLD, MAX_HOLD = 1.6, 4.2
+LEAD = 0.33
+
+
+def landings(words, t0, dur, every, rng):
+    """times (shot seconds) and word indexes where a new framing may land: phrase starts, spaced about `every` seconds apart"""
+    own = [(i, w) for i, w in enumerate(words) if t0 <= w["s"] < t0 + dur - 0.2]
+    starts = []
+    prev_end = None
+    for i, w in own:
+        gap = (w["s"] - prev_end) if prev_end is not None else 9.0
+        if gap >= 0.2 and w["s"] - LEAD - t0 > 0.4:
+            starts.append((w["s"] - LEAD - t0, i))
+        prev_end = w["e"]
+    out, last = [], 0.0
+    while True:
+        want = last + every * rng.uniform(0.85, 1.15)
+        if want > dur - 1.0:
+            break
+        ok = [c for c in starts if last + MIN_HOLD <= c[0] <= last + MAX_HOLD and c[0] <= dur - 0.9]
+        if ok:
+            c = min(ok, key=lambda c: abs(c[0] - want))
+            out.append(("word", c[1], c[0]))
+            last = c[0]
+        else:
+            t = min(want, last + MAX_HOLD)
+            if t > dur - 0.9:
+                break
+            out.append(("at", round(t, 2), t))
+            last = t
+    return out
+
+
+def pattern(who, to, things, rng):
+    """the framings the director rotates through; no two neighbours are alike"""
+    az = rng.choice((-1, 1))
+    P = [
+        dict(s="swoop", who=who, size="mcu", az=18 * az),
+        dict(s="ms", who=who, az=-22 * az),
+        dict(s="whip", who=to or who, size="ms", az=20 * az),
+        dict(s="drift", who=who, size="ms", az=-15 * az, dx=0.12),
+        dict(s="low", who=to or who, size="ws", az=-12 * az),
+        dict(s="ws", who=who, az=25 * az),
+    ]
+    for th in things or []:
+        P.insert(2, dict(s="insert", at3=list(th), az=25 * az))
+    return P
+
+
+def expand(auto, spec, words, t0, dur, seed):
+    """the key list for a shot with "cam": {"auto": ...}"""
+    style = auto.get("auto")
+    if style not in ("kinetik", True):
+        raise SystemExit(f"cam.auto: unknown style '{style}' (kinetik)")
+    who = auto.get("who") or (spec.get("actors") or [{}])[0].get("who")
+    if not who:
+        raise SystemExit('cam.auto needs "who" (or actors in the shot)')
+    to = auto.get("to") or ((spec.get("actors") or [{}, {}])[1].get("who") if len(spec.get("actors") or []) > 1 else None)
+    rng = random.Random(seed)
+    pat = pattern(who, to, auto.get("things"), rng)
+    first = dict(s="establish", who=who, size="ws", az=rng.choice((-30, 30))) if dur >= 5 and auto.get("open", "establish") == "establish" else dict(s="ms", who=who, az=rng.choice((-15, 15)))
+    keys = [first]
+    n = rng.randrange(len(pat))
+    for kind, ref, t in landings(words, t0, dur, float(auto.get("every", 2.8)), rng):
+        k = dict(pat[n % len(pat)])
+        n += 1
+        k["word" if kind == "word" else "at"] = ref
+        if len(keys) > 1 and keys[-1].get("s") == k["s"] and keys[-1].get("who") == k.get("who"):
+            k = dict(pat[n % len(pat)])
+            n += 1
+            k["word" if kind == "word" else "at"] = ref
+        keys.append(k)
+    if auto.get("payoff") and len(keys) > 1:
+        keys[-1] = dict(s="payoff", who=who, size="ms", size1="ws", **{key: keys[-1][key] for key in ("word", "at") if key in keys[-1]})
+    return keys

@@ -13,10 +13,18 @@ Rack focus: "rack": [{"to": {"who": "b"}, "word": 12}] on the shot, or "focus": 
 import math
 import random
 
-CREEPS = {"frame", "ews", "ws", "ms", "mcu", "cu", "insert", "low", "action", "track"}   # framings that hold still and so creep
+CREEPS = {"frame", "ews", "ws", "ms", "mcu", "cu", "insert", "low", "action", "track", "whip", "swoop"}   # framings that hold still and so creep
 LEAD = 0.33        # seconds between landing and the word
 MOVE = 1.0         # default glide
 MIN_MOVE = 0.5     # a glide shorter than this looks like a jump
+MIN_FAST = 0.3     # except a whip, which is meant to be fast
+# how the lens travels into a framing, measured on the reference videos: a fast start, a long soft settle,
+# a little bank into the turn, a bowed path and motion blur. A key may override each of these.
+GLIDE = {
+    "whip": dict(dur=0.5, ease="whip", bank=7.0, arc=0.10, kick=4.0, blur=1.0, fast=True),
+    "swoop": dict(dur=1.0, ease="whip", bank=5.0, arc=0.18, kick=6.0, blur=1.0),
+    "lowpass": dict(dur=0.8, ease="whip", bank=3.0, arc=0.08, kick=0.0, blur=0.6),
+}
 CREEP = 0.045      # push per second while holding (0.15 % per frame at 30 fps)
 CREEP_MAX = 0.12
 ASPECT = 1080 / 1920
@@ -85,6 +93,8 @@ EASES = {
     "out": lambda k: 1 - (1 - k) ** 3,
     "inout": lambda k: 4 * k ** 3 if k < 0.5 else 1 - (-2 * k + 2) ** 3 / 2,
 }
+EASES["whip"] = _bezier(0.55, 0.0, 0.1, 1.0)     # quick launch, long soft settle (the reference's travel moves)
+EASES["snap"] = _bezier(0.2, 0.9, 0.15, 1.0)     # starts at speed, settles
 
 
 def ease_fn(spec):
@@ -196,6 +206,40 @@ def _frame(ctx, p, t, u, size, az, fov, h=None, part=None, vh=None):
 def frame(ctx, p, t, u):
     size = p.get("size", p["s"] if p["s"] in SIZES else "ms")
     return _frame(ctx, p, t, u, size, p.get("az", 0.0), p.get("fov", 40.0), p.get("h"), p.get("part"))
+
+
+@preset("whip")
+def whip(ctx, p, t, u):
+    """a quick turn to a new framing: the lens swings in 0.3-0.8 s with bank and blur, then holds"""
+    return _frame(ctx, p, t, u, p.get("size", "ms"), p.get("az", 20.0), p.get("fov", 46.0), p.get("h"), p.get("part"))
+
+
+@preset("swoop")
+def swoop(ctx, p, t, u):
+    """arrive low and close with a wide lens (the figure leans over the lens); the glide into it arcs and banks"""
+    return _frame(ctx, p, t, u, p.get("size", "mcu"), p.get("az", 18.0), p.get("fov", 58.0), p.get("h", 0.35), p.get("part", "chest"))
+
+
+@preset("lowpass")
+def lowpass(ctx, p, t, u):
+    """crawl along the ground toward a subject with a wide lens, looking at the ground and tilting up to the subject"""
+    k = ease_fn(p.get("curve", "out"))(u)
+    c = point(ctx, p, t, p.get("part", "body"))
+    fov = p.get("fov", 62.0)
+    d = lerp(p.get("d0", 6.0), p.get("d1", 2.2), k)
+    a = math.radians(p.get("az", 15.0))
+    h = lerp(p.get("h", 0.25), p.get("h1", 0.5), k)
+    look = (c[0], c[1] + lerp(p.get("lookh", -0.5), p.get("lookh1", 0.0), k), c[2])
+    return Cam((c[0] + d * math.sin(a), h, c[2] + d * math.cos(a)), look, fov, math.radians(p.get("roll", 0.0)))
+
+
+@preset("drift")
+def drift(ctx, p, t, u):
+    """a framing that slides sideways (dx) or rises (dy) by that fraction of the frame while it holds"""
+    cam = _frame(ctx, p, t, u, p.get("size", "ms"), p.get("az", -20.0), p.get("fov", 40.0), p.get("h"), p.get("part"))
+    f, r, up = cam.basis()
+    vh = cam.visible()
+    return cam.shifted(vadd(vmul(r, p.get("dx", 0.12) * vh * ASPECT * u), vmul(up, p.get("dy", 0.0) * vh * u)))
 
 
 @preset("track")
@@ -386,7 +430,7 @@ def list_presets():
 
 # ---------------------------------------------------------------- keys
 class Key:
-    __slots__ = ("p", "fn", "L", "G", "D", "cut", "ease", "still", "creep", "over", "prev", "span", "t1", "focus")
+    __slots__ = ("p", "fn", "L", "G", "D", "cut", "ease", "still", "creep", "over", "prev", "span", "t1", "focus", "bank", "arc", "kick", "blur")
 
 
 def normalize(cam, dur):
@@ -419,8 +463,10 @@ class Camera:
             k = Key()
             k.p, k.fn = p, fn
             k.cut = bool(p.get("cut")) and i > 0
-            k.D = 0.0 if k.cut else max(MIN_MOVE, float(p.get("dur", MOVE)))
-            k.ease = ease_fn(p.get("ease"))
+            g = GLIDE.get(name, {})
+            k.D = 0.0 if k.cut else max(MIN_FAST if g.get("fast") else MIN_MOVE, float(p.get("dur", g.get("dur", MOVE))))
+            k.ease = ease_fn(p.get("ease", g.get("ease")))
+            k.bank, k.arc, k.kick, k.blur = (float(p.get(n, g.get(n, 0.0))) for n in ("bank", "arc", "kick", "blur"))
             k.still = bool(p.get("still", still))
             k.creep = bool(p.get("creep", name in CREEPS and not k.still))
             k.over = p.get("over")
@@ -478,8 +524,25 @@ class Camera:
         cam = self._own(i, t)
         if i and not k.cut and t < k.L:
             prev = self._eval(i - 1, t)
-            cam = mix(prev, cam, k.ease(clamp((t - k.G) / k.D)))
+            e = k.ease(clamp((t - k.G) / k.D))
+            cam = mix(prev, cam, e)
+            if k.bank or k.arc or k.kick:
+                cam = self._travel(k, prev, cam, e)
         return cam
+
+    @staticmethod
+    def _travel(k, a, cam, e):
+        """what the reference lens does between two framings: bows off the straight line, banks into the turn, breathes wide"""
+        bump = math.sin(math.pi * clamp(e))
+        chord = vsub(cam.pos, a.pos)
+        side = vdot(chord, a.basis()[1])
+        pos = cam.pos
+        n = math.hypot(chord[0], chord[2])
+        if k.arc and n > 0.05:
+            perp = (chord[2] / n, 0.0, -chord[0] / n)
+            pos = vadd(pos, vmul(perp, k.arc * vlen(chord) * bump))
+        sign = 1.0 if side >= 0 else -1.0
+        return Cam(pos, cam.look, cam.fov + k.kick * bump, cam.roll + math.radians(k.bank) * bump * sign)
 
     def index(self, t):
         i = 0
@@ -523,7 +586,21 @@ class Camera:
         far = vadd(a.pos, vmul(b.forward(), 1000.0))
         sx, sy, _ = a.screen(far)
         sx0, sy0, _ = a.screen(vadd(a.pos, vmul(a.forward(), 1000.0)))
-        return (sx - sx0) * 540, (sy - sy0) * 960
+        rot = ((sx - sx0) * 540, (sy - sy0) * 960)
+        w = self.keys[self.index(t)].blur
+        if w <= 0:
+            return rot
+        # a travelling key also smears for the lens moving (points around the look point, the one that moves most)
+        f, r, up = b.basis()
+        s = 0.3 * b.visible()
+        best = rot
+        for off in ((0, 0, 0), vmul(r, s), vmul(r, -s), vmul(up, s), vmul(up, -s)):
+            q = vadd(b.look, off)
+            pa, pb = a.screen(q), b.screen(q)
+            d = ((pa[0] - pb[0]) * 540 * w, (pa[1] - pb[1]) * 960 * w)
+            if math.hypot(*d) > math.hypot(*best):
+                best = d
+        return best
 
     # ---- rack focus
     def focus_events(self, rack, words, t0):
