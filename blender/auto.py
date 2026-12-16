@@ -70,7 +70,7 @@ def expand(auto, spec, words, t0, dur, seed):
     first = dict(s="establish", who=who, size="ws", az=rng.choice((-30, 30))) if dur >= 5 and auto.get("open", "establish") == "establish" else dict(s="ms", who=who, az=rng.choice((-15, 15)))
     keys = [first]
     n = rng.randrange(len(pat))
-    for kind, ref, t in landings(words, t0, dur, float(auto.get("every", 2.8)), rng):
+    for kind, ref, t in landings(words, t0, dur, float(auto.get("every", 2.4)), rng):
         k = dict(pat[n % len(pat)])
         n += 1
         k["word" if kind == "word" else "at"] = ref

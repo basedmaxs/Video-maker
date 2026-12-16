@@ -1,6 +1,6 @@
 {
- "title": "lonceng-desa",
- "task": "stills",
+ "title": "demo-kinetik",
+ "task": "full",
  "lang": "id",
  "stills": "45,150,250,345",
  "fps": 30,
@@ -38,258 +38,122 @@
  },
  "shots": [
   {
-   "dur": 3.0,
+   "dur": 6,
    "set": "desa",
    "cam": {
-    "from": [
-     0.0,
-     2.379,
-     8.804,
-     0,
-     1.35,
-     -1,
-     40
-    ],
-    "to": [
-     0.0,
-     2.014,
-     7.154,
-     0,
-     1.2,
-     -0.5,
-     40
-    ]
-   },
-   "crowd": {
-    "n": 16,
-    "area": [
-     -3.4,
-     3.4,
-     -4.4,
-     -2.6
-    ],
-    "mood": "senyum"
+    "auto": "kinetik",
+    "who": "a",
+    "to": "b"
    },
    "actors": [
     {
-     "who": "sari",
-     "x": -0.62,
-     "z": 1.2,
-     "look": 0.35,
-     "expr": "senyum",
-     "beats": [
-      {
-       "at": 1.6,
-       "expr": "girang",
-       "pose": "angkat",
-       "jump": true
-      }
-     ]
+     "who": "a",
+     "x": -0.75,
+     "z": 0.4,
+     "expr": "senyum"
     },
     {
-     "who": "lurah",
-     "x": 0.68,
-     "z": 0.9,
-     "look": -0.35,
-     "pose": "pinggul",
-     "talk": [
-      0,
-      3
-     ]
+     "who": "b",
+     "x": 0.75,
+     "z": 0.4,
+     "expr": "cemas",
+     "look": -0.3
     }
    ]
   },
   {
-   "dur": 3.0,
+   "dur": 6,
    "set": "kemah",
    "cam": {
-    "from": [
-     -0.688,
-     1.907,
-     6.494,
-     0,
-     1.05,
-     -0.3,
-     40
-    ],
-    "to": [
-     0.007,
-     1.699,
-     5.376,
-     0.05,
-     1.1,
-     -0.3,
-     40
-    ]
+    "auto": "kinetik",
+    "who": "a",
+    "to": "b"
    },
-   "shake": [
-    1.4
+   "actors": [
+    {
+     "who": "a",
+     "x": -0.75,
+     "z": 0.4,
+     "expr": "senyum"
+    },
+    {
+     "who": "b",
+     "x": 0.75,
+     "z": 0.4,
+     "expr": "cemas",
+     "look": -0.3
+    }
    ],
-   "actors": [
-    {
-     "who": "tani",
-     "x": -0.55,
-     "z": 0.6,
-     "look": 0.4,
-     "expr": "cemas",
-     "pose": "pikir",
-     "beats": [
-      {
-       "at": 1.4,
-       "expr": "kaget",
-       "pose": "kaget",
-       "jump": true
-      }
-     ]
-    },
-    {
-     "who": "sari",
-     "x": 0.55,
-     "z": 0.2,
-     "look": -0.4,
-     "expr": "datar",
-     "beats": [
-      {
-       "at": 1.4,
-       "expr": "kaget"
-      }
-     ]
-    },
-    {
-     "who": "lurah",
-     "x": -1.7,
-     "z": -2.0,
-     "look": 0.3,
-     "sit": true,
-     "expr": "licik",
-     "item": "gelas",
-     "pose": "sodor"
-    }
-   ]
+   "in": {
+    "kind": "dissolve",
+    "frames": 8
+   }
   },
   {
-   "dur": 3.0,
-   "set": "kapal",
-   "cam": {
-    "from": [
-     0.932,
-     2.423,
-     6.452,
-     -0.1,
-     1.05,
-     -0.6,
-     42
-    ],
-    "to": [
-     0.165,
-     2.0,
-     5.276,
-     -0.05,
-     1.1,
-     -0.4,
-     42
-    ]
-   },
-   "actors": [
-    {
-     "who": "koki",
-     "x": 0.1,
-     "z": 0.8,
-     "look": -0.15,
-     "expr": "licik",
-     "pose": "sodor",
-     "item": "panci"
-    },
-    {
-     "who": "tani",
-     "x": -1.2,
-     "z": -1.0,
-     "look": 0.5,
-     "expr": "datar",
-     "walk": {
-      "from": [
-       -3.4,
-       -1.6
-      ],
-      "to": [
-       -1.1,
-       -0.8
-      ],
-      "t": [
-       0,
-       2.2
-      ]
-     }
-    },
-    {
-     "who": "sari",
-     "x": 1.3,
-     "z": -1.4,
-     "look": -0.5,
-     "expr": "cemas",
-     "pose": "sembah"
-    }
-   ]
-  },
-  {
-   "dur": 3.0,
+   "dur": 6,
    "set": "dalam",
    "cam": {
-    "from": [
-     0.0,
-     1.928,
-     6.108,
-     0,
-     1.2,
-     -0.6,
-     40
-    ],
-    "to": [
-     0.0,
-     1.713,
-     5.104,
-     0,
-     1.2,
-     -0.4,
-     40
-    ]
+    "auto": "kinetik",
+    "who": "a",
+    "to": "b"
    },
    "actors": [
     {
-     "who": "lurah",
-     "x": 0.55,
-     "z": 0.2,
-     "look": -0.45,
-     "pose": "tunjuk",
-     "expr": "marah",
-     "talk": [
-      0,
-      1.8
-     ],
-     "beats": [
-      {
-       "at": 2.0,
-       "expr": "pejam",
-       "pose": "pikir"
-      }
-     ]
+     "who": "a",
+     "x": -0.75,
+     "z": 0.4,
+     "expr": "senyum"
     },
     {
-     "who": "koki",
-     "x": -0.6,
-     "z": 0.5,
-     "look": 0.45,
-     "expr": "datar",
-     "beats": [
-      {
-       "at": 2.0,
-       "expr": "girang",
-       "pose": "angkat",
-       "jump": true
-      }
-     ]
+     "who": "b",
+     "x": 0.75,
+     "z": 0.4,
+     "expr": "cemas",
+     "look": -0.3
     }
-   ]
+   ],
+   "in": {
+    "kind": "wipe",
+    "dir": "kiri",
+    "frames": 10
+   }
+  },
+  {
+   "dur": 6,
+   "set": "kapal",
+   "cam": {
+    "auto": "kinetik",
+    "who": "a",
+    "to": "b",
+    "payoff": true
+   },
+   "actors": [
+    {
+     "who": "a",
+     "x": -0.75,
+     "z": 0.4,
+     "expr": "senyum"
+    },
+    {
+     "who": "b",
+     "x": 0.75,
+     "z": 0.4,
+     "expr": "cemas",
+     "look": -0.3
+    }
+   ],
+   "in": {
+    "kind": "pushthrough",
+    "through": {
+     "who": "a",
+     "part": "chest"
+    },
+    "from": {
+     "who": "b",
+     "part": "chest"
+    },
+    "dur": 0.6
+   }
   }
  ],
  "sections": [
