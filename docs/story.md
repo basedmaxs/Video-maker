@@ -67,7 +67,7 @@ Potongan keras jarang (4-8 detik sekali), pergantian tempat sering lewat lensa y
 `whip`, `swoop`, `lowpass` sudah membawa nilai itu; bingkai lain bisa memakainya dengan menulis `"bank": 6, "arc": 0.12, "blur": 1`.
 
 **Sutradara otomatis**: `"cam": {"auto": "kinetik", "who": "sari", "to": "tani"}` menyusun key dari waktu kata: tiap sekitar `every` detik
-(bawaan 2,8; paling cepat 1,6, paling lambat 4,2) pada awal frasa lensa mendarat di bingkai baru yang berputar antara swoop, ms, whip ke lawan bicara,
+(bawaan 2,4; paling cepat 1,6, paling lambat 4,2) pada awal frasa lensa mendarat di bingkai baru yang berputar antara swoop, ms, whip ke lawan bicara,
 drift, low, ws (dan `insert` untuk tiap titik di `"things": [[x,y,z]]`). Shot lebih dari 5 detik mulai dengan `establish`. `"payoff": true` menjadikan
 key terakhir `payoff`. Key tambahan di `"keys"` dalam `cam` yang sama ditambahkan di akhir. Hasil per shot bisa dilihat dengan `python3 blender/stage.py`.
 
