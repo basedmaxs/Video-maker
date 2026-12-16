@@ -601,6 +601,7 @@ def run(c, a, b, depth=0):
     params = dict(macro.get("default", {}))
     params.update({k: v for k, v in b.items() if k not in ("at", "do")})
     params["who"] = a["who"]
+    first_end = None
     for st in macro.get("langkah", []):
         st = dict(st)
         cond = st.pop("jika", None)
@@ -618,6 +619,8 @@ def run(c, a, b, depth=0):
         actor = c.actors[who]
         if "do" in st:
             run(c, actor, dict(st, at=t), depth + 1)
+            if first_end is None:
+                first_end = c.free_at[a["who"]]
             continue
         look_ke = st.pop("look_ke", None)
         if look_ke is not None:
@@ -629,6 +632,11 @@ def run(c, a, b, depth=0):
             c.beat(actor, t, **st)
         if tahan:
             c.busy(actor, t, t + tahan)
+    to = params.get("to")
+    if macro.get("kamera") == "dua" and to in c.actors:      # "kamera": "dua" -> the auto camera frames both actors when it starts
+        t = max((first_end if first_end is not None else b["at"]) - 0.1, b["at"])
+        A, B = c.resolve(a["who"], t), c.resolve(to, t)
+        c.mark(t, "frame", ((A["x"] + B["x"]) / 2, 0.95, (A["z"] + B["z"]) / 2), max(2.8, (abs(A["x"] - B["x"]) + 1.0) * 1.78))
 
 
 def expand_shot(spec, cast, dur, anchors, macros=None):
