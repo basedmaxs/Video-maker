@@ -193,6 +193,7 @@ Hasilnya beat biasa; beat tulisan tangan menang, dan akting otomatis tidak menye
 | `dorong` | tokoh di belakang benda, condong, benda ikut bergeser | `to`, `dx`, `dz` (meter), `dur` |
 
 Aksi diproses berurutan menurut `at`; waktu sesungguhnya mundur bila tokoh masih berjalan atau sibuk. Karena itu beri jarak (beri butuh sekitar 3 detik bila tokoh berjauhan).
+Aksi lain (`minum baca lari salam peluk tegur kaget tertawa menangis`) adalah makro bawaan; aksi yang belum ada dibuat sendiri: lihat `docs/aksi-baru.md` (di paket skill: `references/aksi-baru.md`).
 Kesalahan (benda tidak ada, tangan kosong, kursi tidak bisa diduduki) menghentikan render dengan daftar nama yang benar dalam bahasa Indonesia.
 
 ## Mode (seluruh gambar)

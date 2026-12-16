@@ -154,7 +154,7 @@ def build(story, words, fps):
             if need not in spec:
                 raise SystemExit(f"shot {i + 1} needs \"{need}\"")
         n = int(spec["dur"] * fps + 0.5)
-        props.expand_shot(spec, story["cast"], n / fps, ANCHORS.get(spec["set"], {}))
+        props.expand_shot(spec, story["cast"], n / fps, ANCHORS.get(spec["set"], {}), story.get("aksi"))
         act.expand_shot(spec, words, start / fps, n / fps, int(story.get("seed", 3)) * 1000 + i)
         stage = Stage(story, spec, start / fps, words)
         cam = spec["cam"]
@@ -232,6 +232,18 @@ def lint(plans, story):
             raise SystemExit(msg + "\n(\"cam_check\": \"warn\" in story.json only prints these)")
 
 
+def qa_frames(plans, fps):
+    """frames to look at for every action: 0.4 s and 0.9 s after it starts -> [(frame, who, do)]"""
+    out = []
+    for p in plans:
+        for at, who, do in p["spec"].get("_qa", []):
+            for d in (0.4, 0.9):
+                f = p["start"] + int((at + d) * fps)
+                if f < p["start"] + p["n"]:
+                    out.append((f, who, do))
+    return sorted(out)
+
+
 if __name__ == "__main__":
     video = os.environ.get("VIDEO", "video")
     story = json.load(open(f"{video}/story.json", encoding="utf-8"))
@@ -240,4 +252,8 @@ if __name__ == "__main__":
     for p in plans:
         tr = p["trans"].kind if p.get("trans") else "-"
         print(f"shot {p['i'] + 1}: {p['n']} frames, {len(p['camera'].keys)} camera keys, in: {tr}")
+    qa = qa_frames(plans, story.get("fps", 30))
+    if qa:
+        print("aksi: " + ", ".join(f"{who} {do} @{f}" for f, who, do in qa))
+        print("periksa dengan: python3 blender/render.py stills aksi")
     print("camera: ok")

@@ -1,0 +1,248 @@
+{
+ "_catatan": "Makro bawaan: dibuat dari aksi yang ada. Salin dan ubah, atau tulis makro baru di story.json (\"aksi\"). Lihat docs/aksi-baru.md",
+ "minum": {
+  "default": {
+   "tahan": 1.4
+  },
+  "langkah": [
+   {
+    "do": "ambil",
+    "to": "$to",
+    "jika": "to"
+   },
+   {
+    "sesudah": true,
+    "pose": "angkat",
+    "head": "dongak",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "baca": {
+  "default": {
+   "tahan": 2.5
+  },
+  "langkah": [
+   {
+    "do": "ambil",
+    "to": "$to",
+    "jika": "to"
+   },
+   {
+    "sesudah": true,
+    "pose": "pegang",
+    "head": "tunduk",
+    "expr": "datar",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "lari": {
+  "langkah": [
+   {
+    "do": "jalan",
+    "to": "$to",
+    "lari": true
+   }
+  ]
+ },
+ "salam": {
+  "default": {
+   "tahan": 1.3
+  },
+  "langkah": [
+   {
+    "do": "jalan",
+    "to": "$to"
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "pose": "sodor",
+    "look_ke": "$to",
+    "expr": "senyum",
+    "tahan": "$tahan"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": 0.0,
+    "pose": "sodor",
+    "look_ke": "$who",
+    "expr": "senyum",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "dt": "$tahan",
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": "$tahan",
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "peluk": {
+  "default": {
+   "tahan": 2.0
+  },
+  "langkah": [
+   {
+    "do": "jalan",
+    "to": "$to",
+    "jarak": 0.6
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "pose": "terbuka",
+    "look_ke": "$to",
+    "expr": "senyum",
+    "body": "condong",
+    "tahan": "$tahan"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "pose": "terbuka",
+    "look_ke": "$who",
+    "expr": "senyum",
+    "body": "condong",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "dt": "$tahan",
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": "$tahan",
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "tegur": {
+  "default": {
+   "tahan": 1.6
+  },
+  "langkah": [
+   {
+    "look_ke": "$to",
+    "pose": "tunjuk",
+    "expr": "marah",
+    "head": "sentak",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "kaget": {
+  "default": {
+   "tahan": 1.3
+  },
+  "langkah": [
+   {
+    "expr": "kaget",
+    "pose": "kaget",
+    "body": "mundur",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "tertawa": {
+  "default": {
+   "tahan": 2.0
+  },
+  "langkah": [
+   {
+    "expr": "girang",
+    "body": "tertawa",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "expr": "senyum",
+    "body": "none",
+    "tahan": 0.1
+   }
+  ]
+ },
+ "menangis": {
+  "default": {
+   "tahan": 2.5
+  },
+  "langkah": [
+   {
+    "expr": "sedih",
+    "body": "menangis",
+    "head": "tunduk",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ }
+}

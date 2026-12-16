@@ -301,6 +301,11 @@ def meja(x, y, z, s=1.0, ry=0.0):
 
 def thing(kind, x, y, z, s, ry=0.0):
     """a movable 3D thing of the props list (peti drum guci bangku dingklik meja) standing at ground height y"""
+    import props
+    if kind in props.BUILD:                       # a 3D thing added by video/aksi.py
+        g = props.BUILD[kind](x, y, z, s, ry)
+        g.rotation_euler = (0, 0, ry)
+        return g
     g = dict(peti=lambda: crate(x, z, s, ry, y), drum=lambda: barrel(x, z, s), guci=lambda: pot(x, y, z, s),
              bangku=lambda: bangku(x, y, z, s, ry), dingklik=lambda: dingklik(x, y, z, s, ry), meja=lambda: meja(x, y, z, s, ry))[kind]()
     g.rotation_euler = (0, 0, ry)

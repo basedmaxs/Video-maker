@@ -53,13 +53,15 @@ yang menyentuh benda atau orang. Tulis tiap satu sebagai beat `"do"` pada `at` =
 | berjalan ke, mendekati, menghampiri | `jalan` | melihat, memandang, menoleh | `lihat` |
 
 Aturan:
-1. Setiap benda yang disebut naskah dan dipegang atau disentuh harus ada: set tidak punya? Buat di `props` (`meja`, `peti`, `bangku`, gelas, buku...). Aksi yang belum ada contohnya
-   tetap dibuat langsung; jangan menghapusnya dari cerita. Bila jenis benda atau aksinya memang belum ada di engine, beri tahu pengguna dulu, jangan diganti diam-diam.
+1. Setiap benda yang disebut naskah dan dipegang atau disentuh harus ada: set tidak punya? Buat di `props` (`meja`, `peti`, `bangku`, gelas, buku...).
+   Kata kerja yang belum ada di daftar tetap dibuat langsung, jangan dibuang dari cerita: cari dulu di makro bawaan (`minum baca lari salam peluk tegur kaget tertawa menangis`),
+   lalu susun makro baru dari aksi yang ada, lalu tulis fungsi Python di `video/aksi.py`, dan benda baru lewat `ALIAS`/`BENDA` (urutan dan contoh: `references/aksi-baru.md`).
+   Hanya bila aksinya butuh pose atau gambar tangan yang belum ada di toon, pakai pose terdekat dan katakan itu kepada pengguna dalam laporan akhir.
 2. Aksi tidak berhimpitan: beri jeda cukup untuk berjalan (0,9 m/detik) dan mengulur tangan. Beri-terima sekitar 3 detik bila tokoh berjauhan.
 3. Kamera mengikuti aksi: key kamera mendarat pada benda atau tangan sebelum aksinya (`insert` pada benda, lalu `ms` saat diberikan).
 4. Bukan semua kalimat butuh aksi; kalimat percakapan tetap memakai `"act"`.
 
-**Pemeriksaan sebelum render penuh:** untuk tiap aksi, render gambar pada `at` + 0,4 detik dan `at` + 0,9 detik (`"stills"`), lalu lihat contact sheet. Pastikan benda berpindah ke tangan,
+**Pemeriksaan sebelum render penuh:** `python3 blender/stage.py` mencetak tiap aksi dan nomor gambarnya; `python3 blender/render.py stills aksi` merender gambar pada `at` + 0,4 dan + 0,9 detik tiap aksi; lihat contact sheet-nya. Pastikan benda berpindah ke tangan,
 tangan menghadap sasaran, tidak ada tokoh menembus meja atau tokoh lain, dan tokoh yang duduk menempel pada dudukan. Cocokkan dengan naskah: apa yang dikatakan harus yang terlihat.
 
 ## Kamera

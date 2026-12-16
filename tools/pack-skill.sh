@@ -8,5 +8,6 @@ import zipfile
 with zipfile.ZipFile("out/video-maker.skill", "w", zipfile.ZIP_DEFLATED) as z:
     z.write(".claude/skills/video-maker/SKILL.md", "video-maker/SKILL.md")
     z.write("docs/story.md", "video-maker/references/story.md")
+    z.write("docs/aksi-baru.md", "video-maker/references/aksi-baru.md")
 print("out/video-maker.skill")
 PY

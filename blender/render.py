@@ -294,7 +294,10 @@ def main():
     if mode == "total":
         print(total)
         return
-    if mode == "stills":
+    if mode == "stills" and len(sys.argv) > 2 and sys.argv[2] == "aksi":       # every action, 0.4 s and 0.9 s after it starts
+        want = sorted({f for f, _, _ in stage.qa_frames(plans, fps)})
+        print("aksi stills:", ",".join(map(str, want)))
+    elif mode == "stills":
         want = [int(x) for x in sys.argv[2].split(",") if x] if len(sys.argv) > 2 and sys.argv[2] else [p["start"] + p["n"] // 2 for p in plans]
     else:
         a, b = (int(x) for x in sys.argv[2].split("-"))

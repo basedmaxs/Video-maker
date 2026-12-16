@@ -20,7 +20,10 @@ and actors may carry actions among their beats (at = when the action starts; `to
 Each action walks the actor up to it first if it is too far, turns the body toward it, reaches with the arm, moves the thing
 and releases the pose afterwards. The generated beats are ordinary beats (hand-written ones win), and the acting director
 leaves the windows these actions use alone."""
+import json
 import math
+import os
+import sys
 
 SPEED = 0.9                       # walking speed, m/s (the sprite's stride is drawn for this)
 ITEM_NAMES = ("gelas", "obor", "sendok", "kertas", "tongkat", "panci", "pedang", "buku", "bunga", "uang")
@@ -79,12 +82,18 @@ def lift_at(a, t):
 
 
 # ---------------------------------------------------------------- props
+ALIAS = {}          # extra names for hand props ("piring": "panci"), filled by video/aksi.py
+BUILD = {}          # builders of extra 3D things, filled by video/aksi.py: kind -> fn(x, y, z, s, ry) -> Blender group
+
+
 def make_prop(d, anchors):
     name, kind = d.get("name"), d.get("kind")
+    kind = ALIAS.get(kind, kind)
     if not name:
         raise SystemExit(f'props: every entry needs a "name": {d}')
     if kind not in KINDS and kind not in ITEM_NAMES:
-        raise SystemExit(f"prop '{name}': unknown kind '{kind}'. Things: {', '.join(KINDS)}; hand props: {', '.join(ITEM_NAMES)}")
+        raise SystemExit(f"prop '{name}': unknown kind '{kind}'. Things: {', '.join(KINDS)}; hand props: {', '.join(ITEM_NAMES)}. "
+                         "Benda baru: ALIAS (nama lain untuk benda kecil) atau BENDA (3D) di video/aksi.py, lihat docs/aksi-baru.md")
     s = float(d.get("s", DEFAULT_S.get(kind, 1.0)))
     p = dict(name=name, kind=kind, x=float(d.get("x", 0.0)), y=float(d.get("y", 0.0)), z=float(d.get("z", 0.0)), s=s,
              ry=float(d.get("ry", 0.0)), item=kind in ITEM_NAMES, hide=bool(d.get("hide")), segs=[], events=[], anchor=False)
@@ -143,6 +152,7 @@ class Ctx:
         self.free_at = {w: 0.0 for w in self.actors}
         self.sitting = {w: bool(a.get("sit")) for w, a in self.actors.items()}
         self.n = 0
+        self.running = False
         self.marks = []     # (time, kind, focus point, visible height): where the camera should be when it happens
 
     def mark(self, t, kind, focus, size):
@@ -213,7 +223,8 @@ class Ctx:
     def walk(self, a, t0, goal, run=False):
         """walk to goal (x, z) starting at t0; returns the arrival time"""
         x, z = pos_at(a, t0)
-        t_end = t0 + math.hypot(goal[0] - x, goal[1] - z) / SPEED
+        run = run or self.running
+        t_end = t0 + math.hypot(goal[0] - x, goal[1] - z) / (1.4 if run else SPEED)
         for o in self.actors.values():       # do not stand inside somebody else
             if o is a:
                 continue
@@ -297,7 +308,11 @@ def do_jalan(c, a, b):
     t = b["at"]
     tg = c.resolve(_need(b, "to", "jalan"), t, a["who"])
     stand = float(b.get("jarak", 0.0 if tg["prop"] is None and tg["actor"] is None else tg["r"] + 0.3))
-    ta = c.approach(a, t, tg, stand)
+    c.running = bool(b.get("lari"))
+    try:
+        ta = c.approach(a, t, tg, stand)
+    finally:
+        c.running = False
     c.look(a, ta, tg)
     c.busy(a, t, ta)
 
@@ -500,26 +515,140 @@ def do_dorong(c, a, b):
 
 DO = dict(jalan=do_jalan, lihat=do_lihat, tunjuk=do_tunjuk, ambil=do_ambil, taruh=do_taruh, beri=do_beri, lempar=do_lempar,
           duduk=do_duduk, berdiri=do_berdiri, dorong=do_dorong)
+BASE_DO = tuple(DO)
 
 
-def expand_shot(spec, cast, dur, anchors):
+# ---------------------------------------------------------------- new actions: macros (json) and plugin (python)
+# A macro is a list of steps made from what already exists. In story.json ("aksi": {...}), video/aksi.json or blender/aksi_std.json:
+#   "minum": {"default": {"tahan": 1.4}, "langkah": [
+#       {"do": "ambil", "to": "$to", "jika": "to"},                       nested action (any `do`, built in or new); skipped when `to` is not given
+#       {"sesudah": true, "pose": "angkat", "head": "dongak", "tahan": "$tahan"},   a beat; `sesudah` waits until the actor is free, `tahan` keeps it busy
+#       {"dt": 0.3, "who": "$to", "look_ke": "$who"} ] }                  `dt` offset from the call, `who` another actor, `look_ke` turn toward something
+# $name is replaced by the field of the same name in the calling beat ({"at": 3, "do": "minum", "to": "gelas1", "tahan": 2}); $who = the actor.
+# A plugin video/aksi.py adds Python actions (AKSI = {"tendang": fn(c, a, b)}), 3D things (BENDA) and hand-prop names (ALIAS).
+LIB = {}
+_loaded = {}
+BEAT_KEYS = ("expr", "pose", "head", "body", "look", "item", "itemL", "sit", "jump", "fall", "tilt", "xray", "ghost")
+
+
+def _read(path):
+    if os.path.exists(path):
+        try:
+            return json.load(open(path, encoding="utf-8"))
+        except ValueError as e:
+            raise SystemExit(f"{path}: JSON rusak ({e})")
+    return {}
+
+
+def load_library(story_macros=None):
+    """built-in macros, then the video's own, then the story's; and the video's Python plugin"""
+    video = os.environ.get("VIDEO", "video")
+    key = (video, json.dumps(story_macros, sort_keys=True))
+    if _loaded.get("key") == key:
+        return
+    _loaded["key"] = key
+    LIB.clear()
+    LIB.update(_read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "aksi_std.json")))
+    LIB.update(_read(os.path.join(video, "aksi.json")))
+    LIB.update(story_macros or {})
+    for k in [k for k in DO if k not in BASE_DO]:
+        del DO[k]
+    path = os.path.join(video, "aksi.py")
+    if os.path.exists(path):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("aksi_video", path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try:
+            spec.loader.exec_module(mod)
+        finally:
+            sys.path.pop(0)
+        DO.update(getattr(mod, "AKSI", {}))
+        ALIAS.update(getattr(mod, "ALIAS", {}))
+        for kind, d in getattr(mod, "BENDA", {}).items():
+            KINDS[kind] = {k: d[k] for k in ("top", "r", "hw", "hd", "seat")}
+            if "build" in d:
+                BUILD[kind] = d["build"]
+
+
+def known():
+    return sorted(k for k in set(DO) | set(LIB) if not k.startswith("_"))
+
+
+def _subst(v, params, where):
+    if isinstance(v, str) and v.startswith("$"):
+        if v[1:] not in params:
+            raise SystemExit(f"aksi '{where}': parameter {v} tidak diberikan (tulis \"{v[1:]}\": ... pada beat pemanggil atau di \"default\")")
+        return params[v[1:]]
+    if isinstance(v, dict):
+        return {k: _subst(x, params, where) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_subst(x, params, where) for x in v]
+    return v
+
+
+def run(c, a, b, depth=0):
+    """carry out one `do` beat: a built-in or plugin action, or a macro"""
+    name = b["do"]
+    if depth > 6:
+        raise SystemExit(f"aksi '{name}': makro memanggil dirinya sendiri terlalu dalam")
+    if name in DO:
+        return DO[name](c, a, b)
+    if name not in LIB:
+        raise SystemExit(f"aksi '{name}' ({a['who']}) belum ada. Yang ada: {', '.join(known())}. "
+                         "Aksi baru: tulis makro di \"aksi\" (story.json) dari aksi yang ada, atau fungsi Python di video/aksi.py (lihat docs/aksi-baru.md)")
+    macro = LIB[name]
+    params = dict(macro.get("default", {}))
+    params.update({k: v for k, v in b.items() if k not in ("at", "do")})
+    params["who"] = a["who"]
+    for st in macro.get("langkah", []):
+        st = dict(st)
+        cond = st.pop("jika", None)
+        if cond and params.get(cond) is None:
+            continue
+        st = _subst(st, params, name)
+        who = st.pop("who", a["who"])
+        if who not in c.actors:
+            raise SystemExit(f"aksi '{name}': tokoh '{who}' tidak ada ({', '.join(c.actors)})")
+        t = b["at"] + float(st.pop("dt", 0.0))
+        after = st.pop("sesudah", False)
+        if after:                                    # true: wait for this actor; a list of names: wait for all of them
+            t = max([t, c.free_at[who]] + [c.free_at[n] for n in (after if isinstance(after, list) else []) if n in c.free_at])
+        tahan = float(st.pop("tahan", 0.0))
+        actor = c.actors[who]
+        if "do" in st:
+            run(c, actor, dict(st, at=t), depth + 1)
+            continue
+        look_ke = st.pop("look_ke", None)
+        if look_ke is not None:
+            c.look(actor, t, c.resolve(look_ke, t, who))
+        bad = [k for k in st if k not in BEAT_KEYS]
+        if bad:
+            raise SystemExit(f"aksi '{name}': langkah punya kunci tak dikenal {bad} (boleh: do, dt, who, sesudah, tahan, jika, look_ke, {', '.join(BEAT_KEYS)})")
+        if st:
+            c.beat(actor, t, **st)
+        if tahan:
+            c.busy(actor, t, t + tahan)
+
+
+def expand_shot(spec, cast, dur, anchors, macros=None):
     """turn the `do` beats of a shot into ordinary beats, walks, lifts and prop movements; spec["_props"] = what to draw"""
     if spec.get("_props") is not None:
         return
+    load_library({**(macros or {}), **spec.get("aksi", {})})
     ctx = Ctx(spec, cast, dur, anchors)
     todo = []
     for a in spec.get("actors", []):
         keep = []
         for b in a.get("beats", []):
             if "do" in b:
-                if b["do"] not in DO:
-                    raise SystemExit(f"aksi '{b['do']}' ({a['who']}) tidak dikenal: {', '.join(DO)}")
                 todo.append((b["at"], a, b))
             else:
                 keep.append(b)
         a["beats"] = keep
     for _, a, b in sorted(todo, key=lambda e: e[0]):
-        DO[b["do"]](ctx, a, b)
+        spec.setdefault("_qa", []).append((round(b["at"], 2), a["who"], b["do"]))
+        run(ctx, a, b)
     for a in spec.get("actors", []):
         if "beats" in a:
             a["beats"].sort(key=lambda b: b["at"])
