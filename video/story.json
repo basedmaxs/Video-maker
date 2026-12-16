@@ -1,358 +1,131 @@
 {
- "title": "lonceng-desa",
- "task": "stills",
+ "title": "int4",
+ "task": "full",
  "lang": "id",
- "stills": "45,150,250,345",
  "fps": 30,
  "seed": 3,
- "music_level": -15,
  "cast": {
-  "lurah": {
+  "a": {
    "shirt": "kebaya",
-   "color": "#7a2d6c",
-   "accent": "#f3dca0",
-   "hat": "blangkon",
-   "hatColor": "#5a3420",
-   "beard": "kumis",
-   "scale": 1.06
+   "color": "#b3404a",
+   "bottom": "kain",
+   "pants": "#5a3a66",
+   "hair": "sanggul",
+   "gender": "wanita",
+   "acc": [
+    "anting"
+   ]
   },
-  "sari": {
-   "shirt": "lurik",
-   "color": "#2f9e8f",
-   "accent": "#1f7268",
-   "hair": "kuncir",
-   "scale": 0.92
-  },
-  "koki": {
-   "shirt": "celemek",
-   "color": "#f2efe8",
-   "hat": "koki"
-  },
-  "tani": {
-   "shirt": "rompi",
-   "color": "#efe3c8",
-   "accent": "#3d6b45",
-   "hat": "caping",
-   "hatColor": "#d8a84e"
+  "b": {
+   "shirt": "koko",
+   "color": "#3f8a5a",
+   "bottom": "sarung",
+   "pants": "#3566a8",
+   "hat": "peci"
   }
  },
  "shots": [
   {
-   "dur": 3.0,
-   "set": "desa",
-   "cam": {
-    "from": [
-     0.0,
-     2.379,
-     8.804,
-     0,
-     1.35,
-     -1,
-     40
-    ],
-    "to": [
-     0.0,
-     2.014,
-     7.154,
-     0,
-     1.2,
-     -0.5,
-     40
-    ]
-   },
-   "crowd": {
-    "n": 16,
-    "area": [
-     -3.4,
-     3.4,
-     -4.4,
-     -2.6
-    ],
-    "mood": "senyum"
-   },
-   "actors": [
-    {
-     "who": "sari",
-     "x": -0.62,
-     "z": 1.2,
-     "look": 0.35,
-     "expr": "senyum",
-     "beats": [
-      {
-       "at": 1.6,
-       "expr": "girang",
-       "pose": "angkat",
-       "jump": true
-      }
-     ]
-    },
-    {
-     "who": "lurah",
-     "x": 0.68,
-     "z": 0.9,
-     "look": -0.35,
-     "pose": "pinggul",
-     "talk": [
-      0,
-      3
-     ]
-    }
-   ]
-  },
-  {
-   "dur": 3.0,
+   "dur": 10,
    "set": "kemah",
    "cam": {
-    "from": [
-     -0.688,
-     1.907,
-     6.494,
-     0,
-     1.05,
-     -0.3,
-     40
-    ],
-    "to": [
-     0.007,
-     1.699,
-     5.376,
-     0.05,
-     1.1,
-     -0.3,
-     40
+    "auto": "kinetik",
+    "who": "a",
+    "to": "b",
+    "things": [
+     [
+      0,
+      0.8,
+      0
+     ]
     ]
    },
-   "shake": [
-    1.4
+   "props": [
+    {
+     "name": "meja1",
+     "kind": "meja",
+     "x": 0.0,
+     "z": -0.3
+    },
+    {
+     "name": "gelas1",
+     "kind": "gelas",
+     "on": "meja1"
+    },
+    {
+     "name": "piring1",
+     "kind": "piring",
+     "x": 0.3,
+     "z": 0.7
+    },
+    {
+     "name": "tong1",
+     "kind": "tong",
+     "x": 2.0,
+     "z": -0.2
+    }
    ],
    "actors": [
     {
-     "who": "tani",
-     "x": -0.55,
-     "z": 0.6,
-     "look": 0.4,
-     "expr": "cemas",
-     "pose": "pikir",
-     "beats": [
-      {
-       "at": 1.4,
-       "expr": "kaget",
-       "pose": "kaget",
-       "jump": true
-      }
-     ]
-    },
-    {
-     "who": "sari",
-     "x": 0.55,
-     "z": 0.2,
-     "look": -0.4,
-     "expr": "datar",
-     "beats": [
-      {
-       "at": 1.4,
-       "expr": "kaget"
-      }
-     ]
-    },
-    {
-     "who": "lurah",
-     "x": -1.7,
-     "z": -2.0,
-     "look": 0.3,
-     "sit": true,
-     "expr": "licik",
-     "item": "gelas",
-     "pose": "sodor"
-    }
-   ]
-  },
-  {
-   "dur": 3.0,
-   "set": "kapal",
-   "cam": {
-    "from": [
-     0.932,
-     2.423,
-     6.452,
-     -0.1,
-     1.05,
-     -0.6,
-     42
-    ],
-    "to": [
-     0.165,
-     2.0,
-     5.276,
-     -0.05,
-     1.1,
-     -0.4,
-     42
-    ]
-   },
-   "actors": [
-    {
-     "who": "koki",
-     "x": 0.1,
-     "z": 0.8,
-     "look": -0.15,
-     "expr": "licik",
-     "pose": "sodor",
-     "item": "panci"
-    },
-    {
-     "who": "tani",
-     "x": -1.2,
-     "z": -1.0,
+     "who": "a",
+     "x": -1.4,
+     "z": 0.3,
      "look": 0.5,
-     "expr": "datar",
-     "walk": {
-      "from": [
-       -3.4,
-       -1.6
-      ],
-      "to": [
-       -1.1,
-       -0.8
-      ],
-      "t": [
-       0,
-       2.2
-      ]
-     }
+     "beats": [
+      {
+       "at": 0.5,
+       "do": "minum",
+       "to": "gelas1"
+      },
+      {
+       "at": 6.5,
+       "do": "tendang",
+       "to": "piring1",
+       "dx": 1.4
+      }
+     ]
     },
     {
-     "who": "sari",
-     "x": 1.3,
-     "z": -1.4,
+     "who": "b",
+     "x": 1.4,
+     "z": 0.3,
      "look": -0.5,
-     "expr": "cemas",
-     "pose": "sembah"
-    }
-   ]
-  },
-  {
-   "dur": 3.0,
-   "set": "dalam",
-   "cam": {
-    "from": [
-     0.0,
-     1.928,
-     6.108,
-     0,
-     1.2,
-     -0.6,
-     40
-    ],
-    "to": [
-     0.0,
-     1.713,
-     5.104,
-     0,
-     1.2,
-     -0.4,
-     40
-    ]
-   },
-   "actors": [
-    {
-     "who": "lurah",
-     "x": 0.55,
-     "z": 0.2,
-     "look": -0.45,
-     "pose": "tunjuk",
-     "expr": "marah",
-     "talk": [
-      0,
-      1.8
-     ],
      "beats": [
       {
-       "at": 2.0,
-       "expr": "pejam",
-       "pose": "pikir"
+       "at": 0.2,
+       "do": "sorak"
+      },
+      {
+       "at": 4.0,
+       "do": "salam",
+       "to": "a"
       }
      ]
+    }
+   ]
+  }
+ ],
+ "samples": 6,
+ "scale": 60,
+ "aksi": {
+  "sorak": {
+   "default": {
+    "tahan": 1.0
+   },
+   "langkah": [
+    {
+     "pose": "angkat",
+     "expr": "girang",
+     "body": "joget",
+     "tahan": "$tahan"
     },
     {
-     "who": "koki",
-     "x": -0.6,
-     "z": 0.5,
-     "look": 0.45,
-     "expr": "datar",
-     "beats": [
-      {
-       "at": 2.0,
-       "expr": "girang",
-       "pose": "angkat",
-       "jump": true
-      }
-     ]
+     "sesudah": true,
+     "pose": "santai",
+     "body": "none",
+     "tahan": 0.1
     }
    ]
   }
- ],
- "sections": [
-  {
-   "a": 0,
-   "mood": "ceria"
-  },
-  {
-   "a": 3,
-   "mood": "misteri"
-  },
-  {
-   "a": 6,
-   "mood": "ceria"
-  },
-  {
-   "a": 9,
-   "mood": "menang"
-  }
- ],
- "sfx": [
-  {
-   "t": 0,
-   "sfx": "murmur",
-   "level": -27,
-   "dur": 3
-  },
-  {
-   "t": 3,
-   "sfx": "crickets",
-   "level": -27,
-   "dur": 3
-  },
-  {
-   "t": 4.4,
-   "sfx": "boom",
-   "level": -9
-  },
-  {
-   "t": 6,
-   "sfx": "wind",
-   "level": -28,
-   "dur": 3
-  },
-  {
-   "t": 2.85,
-   "sfx": "whoosh",
-   "level": -15
-  },
-  {
-   "t": 5.85,
-   "sfx": "whoosh",
-   "level": -15
-  },
-  {
-   "t": 8.85,
-   "sfx": "whoosh",
-   "level": -15
-  },
-  {
-   "t": 11,
-   "sfx": "pop",
-   "level": -12
-  }
- ]
+ }
 }
