@@ -156,6 +156,45 @@ timing kata di words.json:
 - `beats` tulisan tangan tetap dipakai dan menang: tidak ada beat otomatis dalam 0,3 detik darinya pada saluran yang sama.
 - `python3 blender/stage.py` memberi catatan bila tokoh tidak berbuat apa pun lebih dari 3,2 detik di shot yang lebih dari 3,5 detik.
 
+## Benda dan aksi (`"props"` dan `"do"`)
+Tokoh bekerja dengan benda: melihat, menunjuk, berjalan ke, mengambil, menaruh, memberi, melempar, duduk, berdiri, mendorong. Aksi ditulis sebagai beat
+dengan `"do"`; `at` adalah kapan aksi **mulai**, `"to"` sasarannya (nama tokoh, nama benda, atau titik `[x, z]` / `[x, y, z]`). Engine menjalankan tokoh ke sana
+lebih dulu bila terlalu jauh (0,9 m/detik, berdiri di depan meja bukan menembusnya), menghadapkan badan, mengulurkan tangan, memindahkan bendanya, lalu melepas pose.
+Hasilnya beat biasa; beat tulisan tangan menang, dan akting otomatis tidak menyentuh jendela yang dipakai aksi.
+
+```json
+"props": [
+  { "name": "meja1", "kind": "meja", "x": 0.0, "z": -0.3 },
+  { "name": "gelas1", "kind": "gelas", "on": "meja1" },
+  { "name": "bangku1", "kind": "bangku", "x": -1.0, "z": -0.2 } ],
+"actors": [
+  { "who": "sari", "x": -1.2, "z": 0.3, "beats": [
+      { "at": 0.5, "do": "tunjuk", "to": "meja1" }, { "at": 2.5, "do": "ambil", "to": "gelas1" },
+      { "at": 5.0, "do": "beri", "to": "tani" }, { "at": 11.0, "do": "duduk", "to": "bangku1" } ] },
+  { "who": "tani", "x": 1.2, "z": 0.3, "beats": [ { "at": 1.0, "do": "lihat", "to": "gelas1" }, { "at": 9.5, "do": "taruh", "to": "meja1" } ] } ]
+```
+- **Benda 3D** (`kind`): `peti` (s = sisi, 0,6), `drum` (s = skala), `guci`, `bangku`, `dingklik`, `meja`; `x y z s ry`. Bisa diduduki: peti drum bangku dingklik. Bisa didorong: semuanya yang ada di `props`.
+- **Benda kecil** (`kind`): gelas obor sendok kertas tongkat panci pedang buku bunga uang. `"on": "meja1"` meletakkannya di atas benda lain (`x`, `z` jadi geseran), atau beri `x y z`.
+  `"hide": true` menyembunyikannya sampai `"events": [{"at": 2.0, "show": true}]`; `"anim": [{"at": 2.0, "dur": 0.6, "to": [x, y, z], "arc": 0.3, "spin": 360}]` menggerakkannya.
+- **Benda di set** yang sudah ada (tetap, tak bisa dipindah, tapi bisa ditunjuk, dituju, diduduki, dan jadi alas): kemah `api drum drum2 drum3 peti peti2 meja`, desa `sumur drum peti`,
+  kapal `drum drum2 drum3 peti peti2`, dalam `meja drum peti guci`. Posisinya ada di `blender/anchors.py`.
+
+| `do` | arti | parameter |
+|---|---|---|
+| `lihat` | menoleh ke sasaran (kepala dongak/tunduk sesuai tinggi) | `to` |
+| `tunjuk` | menoleh dan menunjuk | `to`, `dur` (1,5) |
+| `jalan` | berjalan sampai di dekat sasaran lalu menghadapnya | `to`, `jarak` |
+| `ambil` | berjalan, mengulurkan tangan, benda kecil pindah ke tangan (tangan lain bila satu sudah penuh) | `to` |
+| `taruh` | berjalan ke sasaran, benda di tangan diletakkan di atasnya (atau di lantai bila tanpa `to`) | `to`, `dx`, `as` (nama benda yang terbentuk) |
+| `beri` | mendekat, kedua tangan mengulur, benda terbang pendek dari tangan ke tangan | `to` (tokoh), `item`, `dur` |
+| `lempar` | benda di tangan dilempar melengkung dan berputar; tokoh sasaran menangkap, benda sasaran jatuh di atasnya | `to` |
+| `duduk` | berjalan ke tempat duduk, naik setinggi dudukan, `sit` menyala | `to`, `dx`, `look`, `front` |
+| `berdiri` | bangkit | - |
+| `dorong` | tokoh di belakang benda, condong, benda ikut bergeser | `to`, `dx`, `dz` (meter), `dur` |
+
+Aksi diproses berurutan menurut `at`; waktu sesungguhnya mundur bila tokoh masih berjalan atau sibuk. Karena itu beri jarak (beri butuh sekitar 3 detik bila tokoh berjauhan).
+Kesalahan (benda tidak ada, tangan kosong, kursi tidak bisa diduduki) menghentikan render dengan daftar nama yang benar dalam bahasa Indonesia.
+
 ## Mode (seluruh gambar)
 `"mode": "malam"`, atau `{"name": "lup", "who": "sari", "at": 1, "dur": 2}`, atau daftar.
 

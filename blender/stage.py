@@ -12,6 +12,8 @@ sys.path.insert(0, HERE)
 import act  # noqa: E402
 import auto  # noqa: E402
 import cams  # noqa: E402
+import props  # noqa: E402
+from anchors import ANCHORS  # noqa: E402
 import trans  # noqa: E402
 from draw import rnd  # noqa: E402
 
@@ -63,16 +65,20 @@ def actor_state(a, t, i, words, T):
     g0, g1, k = smooth([(b["at"], b["look"]) for b in beats if "look" in b], t, a.get("look", 0.0), 0.3)
     s["look"] = g0 + (g1 - g0) * ease(k)
     s["side"] = -1 if a.get("look", a.get("x", 0.0) * -1) < 0 else 1
-    if a.get("walk"):
-        w = a["walk"]
-        k = clamp((t - w["t"][0]) / (w["t"][1] - w["t"][0]))
-        x = w["from"][0] + (w["to"][0] - w["from"][0]) * k
-        z = w["from"][1] + (w["to"][1] - w["from"][1]) * k
-        if 0 < k < 1:
-            run = bool(w.get("run"))
-            s["walk"] = math.hypot(w["to"][0] - w["from"][0], w["to"][1] - w["from"][1]) * k / (1.4 if run else 0.9)
-            s["run"] = run
-            s["look"] = math.copysign(0.8, w["to"][0] - w["from"][0])
+    if any("look" in b and b["at"] <= t for b in beats) and abs(s["look"]) > 0.15:
+        s["side"] = 1 if s["look"] > 0 else -1          # the reaching arm is the one toward where the actor looks
+    segs = props.walks_of(a)
+    if segs:
+        x, z = props.pos_at(a, t)
+        for w in segs:
+            k = clamp((t - w["t"][0]) / (w["t"][1] - w["t"][0]))
+            if 0 < k < 1:
+                run = bool(w.get("run"))
+                d = math.hypot(w["to"][0] - w["from"][0], w["to"][1] - w["from"][1])
+                s["walk"] = d * k / (1.4 if run else 0.9)
+                s["run"] = run
+                s["look"] = math.copysign(0.8, w["to"][0] - w["from"][0]) if abs(w["to"][0] - w["from"][0]) > 0.05 else s["look"]
+    y += props.lift_at(a, t)
     s["t"] = math.floor(T * 15 + 1e-6) / 15
     for k, (name, at) in gesture.items():
         if name and name != "none":
@@ -148,6 +154,7 @@ def build(story, words, fps):
             if need not in spec:
                 raise SystemExit(f"shot {i + 1} needs \"{need}\"")
         n = int(spec["dur"] * fps + 0.5)
+        props.expand_shot(spec, story["cast"], n / fps, ANCHORS.get(spec["set"], {}))
         act.expand_shot(spec, words, start / fps, n / fps, int(story.get("seed", 3)) * 1000 + i)
         stage = Stage(story, spec, start / fps, words)
         cam = spec["cam"]
@@ -172,8 +179,7 @@ def still_for(a, dur):
     for b in a.get("beats", []):
         if any(k in b for k in ("expr", "pose", "head", "body", "jump", "item", "itemL", "fall")):
             marks.append(b["at"])
-    w = a.get("walk")
-    if w:
+    for w in props.walks_of(a):
         marks += [w["t"][0], w["t"][1]]
         if w["t"][0] <= 0 and w["t"][1] >= dur:
             return 0.0

@@ -39,6 +39,29 @@ yang mendengar; engine menyusun wajah, tangan, kepala, badan, dan arah hadap dar
 Pose baru kira-kira tiap 2 detik, wajah baru tiap 1,2 detik, gestur selesai 4 frame sebelum katanya, energi 0,6 serius sampai 1,4 komedi.
 Untuk momen penting tulis `beats` sendiri; beat tulisan tangan menang atas yang otomatis. Pemeriksa memberi catatan bila tokoh diam lebih dari 3,2 detik.
 
+## Naskah → aksi
+Tokoh harus **melakukan** apa yang diceritakan naskah, bukan hanya berdiri. Sebelum menulis `story.json`, baca naskah kalimat demi kalimat dan catat setiap kata kerja
+yang menyentuh benda atau orang. Tulis tiap satu sebagai beat `"do"` pada `at` = detik kata kerjanya diucapkan (dari words.json) dikurangi sekitar 0,6 detik
+(mengulur tangan lebih dulu), lengkap dengan benda di `"props"`:
+
+| di naskah | `do` | di naskah | `do` |
+|---|---|---|---|
+| mengambil, mengangkat, meraih | `ambil` | duduk, bersandar | `duduk` |
+| meletakkan, menaruh, menyimpan | `taruh` | berdiri, bangkit | `berdiri` |
+| memberi, menyerahkan, menyodorkan | `beri` | mendorong, menggeser | `dorong` |
+| melempar, melemparkan | `lempar` | menunjuk, "itu", "di sana" | `tunjuk` |
+| berjalan ke, mendekati, menghampiri | `jalan` | melihat, memandang, menoleh | `lihat` |
+
+Aturan:
+1. Setiap benda yang disebut naskah dan dipegang atau disentuh harus ada: set tidak punya? Buat di `props` (`meja`, `peti`, `bangku`, gelas, buku...). Aksi yang belum ada contohnya
+   tetap dibuat langsung; jangan menghapusnya dari cerita. Bila jenis benda atau aksinya memang belum ada di engine, beri tahu pengguna dulu, jangan diganti diam-diam.
+2. Aksi tidak berhimpitan: beri jeda cukup untuk berjalan (0,9 m/detik) dan mengulur tangan. Beri-terima sekitar 3 detik bila tokoh berjauhan.
+3. Kamera mengikuti aksi: key kamera mendarat pada benda atau tangan sebelum aksinya (`insert` pada benda, lalu `ms` saat diberikan).
+4. Bukan semua kalimat butuh aksi; kalimat percakapan tetap memakai `"act"`.
+
+**Pemeriksaan sebelum render penuh:** untuk tiap aksi, render gambar pada `at` + 0,4 detik dan `at` + 0,9 detik (`"stills"`), lalu lihat contact sheet. Pastikan benda berpindah ke tangan,
+tangan menghadap sasaran, tidak ada tokoh menembus meja atau tokoh lain, dan tokoh yang duduk menempel pada dudukan. Cocokkan dengan naskah: apa yang dikatakan harus yang terlihat.
+
 ## Kamera
 Kamera adalah daftar key di `"cam": {"keys": [...]}`; sintaksis, preset, rack focus, kontinuitas, dan transisi ada di `references/story.md`.
 Pegangan saat merancang:

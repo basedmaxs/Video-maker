@@ -21,13 +21,14 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit  # noqa: E402
+import props  # noqa: E402
 import char  # noqa: E402
 import fx  # noqa: E402
 import stage  # noqa: E402
 import trans  # noqa: E402
 from draw import rnd  # noqa: E402
 from kit import P  # noqa: E402
-from sets import SETS  # noqa: E402
+from sets import SETS, thing  # noqa: E402
 from stage import actor_state  # noqa: E402
 
 W, H = 1080, 1920
@@ -136,6 +137,13 @@ class Shot:
                 raise SystemExit(f"no '{a['who']}' in cast")
             self.actors.append((a, char.Char(look, tint), a.get("scale", look.get("scale", 1.0))))
         self.crowd = crowd(spec["crowd"], tint) if spec.get("crowd") else None
+        self.things = []                  # (prop, 3D group or Item, hidden now)
+        for p in spec.get("_props", []):
+            if p["item"]:
+                o = char.Item(p["kind"], tint, p["s"])
+                self.things.append([p, o, None])
+            else:
+                self.things.append([p, thing(p["kind"], p["x"], p["y"], p["z"], p["s"], p["ry"]), None])
         data = bpy.data.cameras.new("cam")
         data.sensor_fit = "VERTICAL"
         data.clip_end = 600
@@ -200,6 +208,20 @@ class Shot:
             base = floor(x, a.get("y", 0.0)) if floor else 0.0  # the surface the shadow lies on
             c.shadow.location.z = (base - y) / max(0.1, s * sy)
             c.card.rotation_euler = (0, math.radians(roll), 0)
+        for th in self.things:
+            p, o, hidden = th
+            x, y, z, vis, spin = props.prop_state(p, t)
+            root = o.root if p["item"] else o
+            root.location = P(x, y, z)
+            if hidden != (not vis):
+                th[2] = not vis
+                for ob in [root, *root.children_recursive]:
+                    ob.hide_render = not vis
+            if p["item"]:
+                face_camera(root, pos)
+                o.spin.rotation_euler = (0, math.radians(spin), 0)
+                if vis:
+                    o.shadow.hide_render = any(g["t0"] <= t < g["t1"] for g in p["segs"])
         if self.crowd:
             self.crowd(T, pos)
 

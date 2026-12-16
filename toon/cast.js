@@ -245,3 +245,12 @@ const drawFigure = (p, look, st, seed) => {
   return bodyFront(p, o, { expr, blink: st.blink, look: gaze, facing, seed, headTilt, tilt: M.lean,
     mode: st.sit ? "sit" : walking ? "stroll" : "stand", phase: walking ? st.walk : 0, wave: pose === "lambai" ? Math.sin((st.t ?? 0) * 9) : undefined });
 };
+
+/** a hand prop on its own (lying on a table, thrown through the air): drawn with its base at (ITEM.x, ITEM.y) of a ITEM.w x ITEM.h sheet */
+const ITEM = { w: 200, h: 380, x: 100, y: 310 };
+const drawItem = (p, name, t = 0) => {
+  if (!(name in PROPS)) throw new Error(`unknown item '${name}': ${Object.keys(PROPS).join(" ")}`);
+  const u = 2.4, K = { p, u, ow: 5 * u, light: DEF_LIGHT, thick: thickAngle(DEF_LIGHT), t, sole: ITEM.y, skin: "#f1c9a5", look: {} };
+  PROPS[name](K, ITEM.x, ITEM.y, 1);
+};
+const itemNames = () => Object.keys(PROPS);

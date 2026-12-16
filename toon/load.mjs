@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const load = async () => {
   const read = (f) => readFileSync(join(here, f), "utf8");
   const src = [stripTypeScriptTypes(read("toon.ts")), read("roman.js"), read("motion.js"), read("wardrobe.js"), read("xray.js"), read("fx.js"), read("cast.js")].join("\n").replace(/^export /gm, "")
-    + "\nexport { Pen, bodyFront, bodySide, romanFront, drawFigure, drawFx, fxSize, fxContact, RIFLEMAN, OFFICER, KID, PARENT, soldier, townsfolk, OUTFITS };\n";
+    + "\nexport { Pen, bodyFront, bodySide, romanFront, drawFigure, drawItem, ITEM, itemNames, drawFx, fxSize, fxContact, RIFLEMAN, OFFICER, KID, PARENT, soldier, townsfolk, OUTFITS };\n";
   const out = join(here, "..", "out");
   mkdirSync(out, { recursive: true });
   const file = join(out, `_toon_${process.pid}.mjs`);

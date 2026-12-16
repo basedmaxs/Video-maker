@@ -19,6 +19,12 @@ const draw = (job) => {
     T.fxContact(new T.Pen(c.getContext("2d")), job.color ?? "#5a4a66");
     return c;
   }
+  if (job.kind === "item") {
+    const s = job.s ?? 1, c = createCanvas(Math.round(T.ITEM.w * s), Math.round(T.ITEM.h * s)), g = c.getContext("2d");
+    g.scale(s, s);
+    T.drawItem(new T.Pen(g), job.name, job.t ?? 0);
+    return c;
+  }
   if (job.kind === "fx") {
     const [w, h] = T.fxSize(job.name), s = job.s ?? 1;
     const c = createCanvas(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))), g = c.getContext("2d");

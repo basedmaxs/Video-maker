@@ -137,13 +137,15 @@ def expand(actor, idx, spec, words, t0, dur, seed):
     rng = random.Random(seed)
     others = [a for a in spec.get("actors", []) if a is not actor]
     partner = next((a for a in others if a["who"] == cfg.get("to")), others[0] if others else None)
-    if cfg.get("look", True) and "look" not in actor and not actor.get("walk") and partner is not None:
+    if cfg.get("look", True) and "look" not in actor and not actor.get("walk") and not actor.get("walks") and partner is not None:
         actor["look"] = round(0.5 * (1 if partner.get("x", 0.0) > actor.get("x", 0.0) else -1), 2)
     if cfg.get("speaks") and "talk" not in actor:
         actor["talk"] = [0.0, dur] if cfg["speaks"] is True else list(cfg["speaks"])
     manual = {k: [b["at"] for b in actor.get("beats", []) if k in b] for k in ("expr", "pose", "head", "body")}
 
     def free(ch, at):
+        if any(a <= at <= b for a, b in actor.get("_busy", [])):     # an action (props.py) is using the body
+            return False
         return all(abs(at - m) >= 0.3 for m in manual[ch])
 
     base_expr, base_pose = actor.get("expr", "datar"), actor.get("pose", "santai")

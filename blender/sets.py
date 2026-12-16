@@ -191,6 +191,7 @@ def barrel(x, z, s=1.0, wood="#c5894a"):
     add("lid", kit.disc(0.27), pbr(tex=planks("#a86f38")), g, (0, 0, 0.904))
     for y, r in ((0.17, 0.362), (0.73, 0.367), (0.9, 0.303)):
         add("hoop", kit.tube([(r * math.sin(i / 32 * TAU), -r * math.cos(i / 32 * TAU), y) for i in range(33)], 0.024, 6), pbr("#2c211e"), g)
+    return g
 
 
 def crate(x, z, s=0.6, ry=0.0, y=0.0):
@@ -198,6 +199,7 @@ def crate(x, z, s=0.6, ry=0.0, y=0.0):
     add("crate", kit.box(s, s, s), pbr(tex=planks("#b97c3e", 8)), g, (0, 0, s / 2), ink=0.02, hull="scale")
     for k in (-1, 1):
         add("batten", kit.box(s * 1.05, s * 1.05, s * 0.11), pbr("#6e4324"), g, (0, 0, s / 2 + k * s * 0.39))
+    return g
 
 
 def lantern(x, y, z, watts=30, cord=0.0):
@@ -264,6 +266,45 @@ def bunting(y, z, x0=-7.0, n=26, sag=0.7):
 def pot(x, y, z, s=1.0, col="#b8663a"):
     g = group(x, y, z, s=s)
     add("pot", kit.revolve([(0.0, 0.0), (0.13, 0.0), (0.22, 0.14), (0.2, 0.28), (0.11, 0.36), (0.13, 0.42), (0.0, 0.41)], 24), pbr(col, rough=0.4), g, ink=0.016)
+    return g
+
+
+def bangku(x, y, z, s=1.0, ry=0.0):
+    """long wooden bench: seat at 0.46 m"""
+    g = group(x, y, z, ry, s)
+    wood = pbr(tex=planks("#a9794a", 3))
+    box(1.2, 0.05, 0.3, wood, 0, 0.435, 0, parent=g)
+    for sx in (-0.5, 0.5):
+        box(0.07, 0.41, 0.26, pbr("#6b4a2c"), sx, 0.205, 0, parent=g)
+    return g
+
+
+def dingklik(x, y, z, s=1.0, ry=0.0):
+    """small round stool: seat at 0.4 m"""
+    g = group(x, y, z, ry, s)
+    cyl(0.19, 0.19, 0.05, pbr(tex=planks("#b98a52", 5)), 0, 0.375, 0, parent=g)
+    for k in range(3):
+        a = k / 3 * TAU + 0.5
+        cyl(0.025, 0.03, 0.35, pbr("#6b4a2c"), 0.12 * math.sin(a), 0.175, 0.12 * math.cos(a), n=8, ink=0.01, parent=g)
+    return g
+
+
+def meja(x, y, z, s=1.0, ry=0.0):
+    """plain table: top at 0.75 m"""
+    g = group(x, y, z, ry, s)
+    box(1.2, 0.06, 0.7, pbr(tex=planks("#a9794a", 6)), 0, 0.72, 0, parent=g)
+    for sx in (-0.52, 0.52):
+        for sz in (-0.28, 0.28):
+            box(0.06, 0.69, 0.06, pbr("#6b4a2c"), sx, 0.345, sz, parent=g)
+    return g
+
+
+def thing(kind, x, y, z, s, ry=0.0):
+    """a movable 3D thing of the props list (peti drum guci bangku dingklik meja) standing at ground height y"""
+    g = dict(peti=lambda: crate(x, z, s, ry, y), drum=lambda: barrel(x, z, s), guci=lambda: pot(x, y, z, s),
+             bangku=lambda: bangku(x, y, z, s, ry), dingklik=lambda: dingklik(x, y, z, s, ry), meja=lambda: meja(x, y, z, s, ry))[kind]()
+    g.rotation_euler = (0, 0, ry)
+    return g
 
 
 def tufts(n, seed, x0, x1, z0, z1, col="#4c8c33"):

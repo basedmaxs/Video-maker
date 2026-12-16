@@ -107,3 +107,28 @@ class Char:
             self.texture.image = upload(self.uid, rgba)
             bpy.data.images.remove(old)
             self.last = key
+
+
+class Item:
+    """a hand prop on its own (a glass on a table, a book flying through the air): a card drawn by toon like the characters.
+    root = where its base is; spin turns it in the picture plane around its middle."""
+    ITEM_W, ITEM_H, BASE_X, BASE_Y = 200, 380, 100, 310     # sheet in design units and where the base is on it (toon/cast.js ITEM)
+    PIVOT = 100 * UNIT
+    count = 0
+
+    def __init__(self, kind, tint="#ffffff", scale=1.0):
+        Item.count += 1
+        self.kind = kind
+        uid = f"item{Item.count}"
+        if ("item", kind) not in kit._cache:
+            kit._cache["item", kind] = upload(f"item_{kind}", sprite(dict(kind="item", name=kind, s=1.0)))
+        mat = kit.decal(kit._cache["item", kind], tint, uid)
+        self.root = kit.obj(uid, None)
+        self.spin = kit.obj(uid + "_spin", None, parent=self.root, loc=(0, 0, self.PIVOT))
+        self.spin.rotation_mode = "XYZ"
+        u = UNIT * scale
+        lo, hi = -(self.ITEM_H - self.BASE_Y) * u - self.PIVOT, self.BASE_Y * u - self.PIVOT
+        w = self.ITEM_W / 2 * u
+        self.card = card(uid + "_card", quad(uid, [(-w, 0, lo), (w, 0, lo), (w, 0, hi), (-w, 0, hi)]), mat, self.spin)
+        self.shadow = card(uid + "_shadow", quad(uid + "_s", [(-0.15, -0.06, 0.006), (0.15, -0.06, 0.006), (0.15, 0.06, 0.006), (-0.15, 0.06, 0.006)]),
+                           shadow_mat(), self.root)

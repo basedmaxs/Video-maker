@@ -56,6 +56,29 @@ def pattern(who, to, things, rng):
     return P
 
 
+def follow_actions(keys, spec, words, t0, dur, auto):
+    """the lens lands on what the characters do (props.py marks): a glass picked up, a handover, a throw, a seat taken, a push.
+    Marks closer than 1.2 s to an earlier one are dropped; framings of the director that would land within 1.3 s of one give way."""
+    if auto.get("actions", True) is False or not spec.get("_marks"):
+        return keys
+    lead, picked = 0.5, []
+    for m in spec["_marks"]:
+        t = m["at"] - lead
+        if t < 0.8 and not picked and m["at"] < 1.6:       # an action right at the start: the shot opens on it
+            keys = [dict(s=m["kind"], at3=m["at3"], size=m["size"], az=14)] + keys[1:]
+            picked.append((0.0, None))
+            continue
+        if t < 0.8 or t > dur - 0.8 or any(abs(t - u) < 1.2 for u, _ in picked):
+            continue
+        picked.append((t, dict(s=m["kind"], at3=m["at3"], size=m["size"], az=14 if len(picked) % 2 else -14, at=round(t, 2), dur=0.6)))
+
+    def when(k):
+        return words[k["word"]]["s"] - LEAD - t0 if "word" in k else k.get("at", 0.0)
+    kept = [k for i, k in enumerate(keys) if i == 0 or all(abs(when(k) - u) >= 1.3 for u, _ in picked)]
+    out = sorted(kept[1:] + [k for _, k in picked if k], key=when)
+    return [kept[0]] + out
+
+
 def expand(auto, spec, words, t0, dur, seed):
     """the key list for a shot with "cam": {"auto": ...}"""
     style = auto.get("auto")
@@ -79,6 +102,7 @@ def expand(auto, spec, words, t0, dur, seed):
             n += 1
             k["word" if kind == "word" else "at"] = ref
         keys.append(k)
+    keys = follow_actions(keys, spec, words, t0, dur, auto)
     if auto.get("payoff") and len(keys) > 1:
         keys[-1] = dict(s="payoff", who=who, size="ms", size1="ws", **{key: keys[-1][key] for key in ("word", "at") if key in keys[-1]})
     return keys
