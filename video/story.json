@@ -73,12 +73,12 @@
      "look": 0.5,
      "beats": [
       {
-       "at": 0.5,
+       "at": 1.0,
        "do": "minum",
        "to": "gelas1"
       },
       {
-       "at": 6.5,
+       "at": 6.8,
        "do": "tendang",
        "to": "piring1",
        "dx": 1.4
@@ -96,7 +96,7 @@
        "do": "sorak"
       },
       {
-       "at": 4.0,
+       "at": 4.2,
        "do": "salam",
        "to": "a"
       }
