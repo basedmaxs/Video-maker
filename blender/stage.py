@@ -9,6 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import act  # noqa: E402
 import auto  # noqa: E402
 import cams  # noqa: E402
 import trans  # noqa: E402
@@ -147,6 +148,7 @@ def build(story, words, fps):
             if need not in spec:
                 raise SystemExit(f"shot {i + 1} needs \"{need}\"")
         n = int(spec["dur"] * fps + 0.5)
+        act.expand_shot(spec, words, start / fps, n / fps, int(story.get("seed", 3)) * 1000 + i)
         stage = Stage(story, spec, start / fps, words)
         cam = spec["cam"]
         if isinstance(cam, dict) and "auto" in cam:
@@ -164,6 +166,23 @@ def build(story, words, fps):
     return plans
 
 
+def still_for(a, dur):
+    """the longest stretch (s) in which the actor does nothing: no beat, no walk, no gesture"""
+    marks = [0.0, dur]
+    for b in a.get("beats", []):
+        if any(k in b for k in ("expr", "pose", "head", "body", "jump", "item", "itemL", "fall")):
+            marks.append(b["at"])
+    w = a.get("walk")
+    if w:
+        marks += [w["t"][0], w["t"][1]]
+        if w["t"][0] <= 0 and w["t"][1] >= dur:
+            return 0.0
+    if a.get("head") or a.get("body"):
+        marks.append(0.0)
+    marks = sorted(marks)
+    return max(y - x for x, y in zip(marks, marks[1:]))
+
+
 def lint(plans, story):
     problems, notes = [], []
     for p in plans:
@@ -172,6 +191,10 @@ def lint(plans, story):
             cam.base(t)
         if p["dur"] > 6 and len(cam.keys) == 1:
             notes.append(f"{lab} lasts {p['dur']:.1f} s on one framing: add a camera key (a framing lasts 1.4-4 s, never over 6)")
+        for a in p["spec"].get("actors", []):
+            gap = still_for(a, p["dur"])
+            if p["dur"] > 3.5 and gap > 3.2:
+                notes.append(f"{lab}: '{a['who']}' stays still for {gap:.1f} s (a new pose or face about every 2 s): add \"act\": \"auto\" to the actor or beats")
         for j, k in enumerate(cam.keys):
             if k.span > 5.0 and not k.over and k.p.get("s") not in ("move", "path", "orbit", "mechanism", "lowpass"):
                 notes.append(f"{lab}, key {j + 1} holds {k.span:.1f} s without moving: the reference lens travels or drifts every 2-4 s")

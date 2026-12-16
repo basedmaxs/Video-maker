@@ -137,6 +137,25 @@ Tokoh bawaan kerangka: `{"preset": "rifleman|officer|kid|parent|soldier|townsfol
 - **jump** (lompat kecil di beat itu), **fall** (roboh)
 - **crowd.mood**: tenang senyum girang kaget cemas
 
+## Akting otomatis
+Tokoh yang berdiri diam menghadap lensa terlihat mati. `"act"` pada aktor menyusun `beats` (wajah, tangan, kepala, badan, lompat) dan arah hadap dari
+timing kata di words.json:
+
+```json
+{ "who": "sari", "x": -0.75, "act": { "role": "bicara", "speaks": true, "energy": 1.2 } },
+{ "who": "tani", "x": 0.75, "act": "auto" }
+```
+- `role`: `bicara` (gestur penuh, bawaan untuk aktor pertama) atau `dengar` (bereaksi: wajah, angguk, sesekali ganti pose; bawaan untuk aktor lain).
+  `speaks: true` (atau `[mulai, selesai]`) menggerakkan mulut selama kata terdengar. `energy` 0,6 serius, 1 normal, 1,4 komedi.
+  `to` tokoh lawan bicara; `look: false` mematikan hadap ke lawan bicara.
+- Aturan waktu: gestur selesai 4 frame sebelum katanya, kepala menyusul tangan 3 frame, wajah baru mendarat 2 frame sebelum kata; wajah baru kira-kira tiap
+  1,2 detik, pose baru tiap 2 detik (tidak satu pose sepanjang kalimat), gestur kepala dan badan yang menetap (miring, condong, lemas) dilepas setelah selesai.
+- Kata bermakna punya wajah dan gestur sendiri: kaget/terkejut/tiba-tiba, marah, sedih/menangis, senang/tertawa, menang/hebat, takut/gemetar,
+  licik/rahasia, bingung/mungkin, mengapa/bagaimana (dan tanda tanya), ya/benar, tidak/jangan, lihat/itu (tunjuk), halo/selamat, maaf/tolong (sembah),
+  beri, berani, tidur, lompat. Kata dengan "!" tanpa makna lain mengangkat tangan dan condong.
+- `beats` tulisan tangan tetap dipakai dan menang: tidak ada beat otomatis dalam 0,3 detik darinya pada saluran yang sama.
+- `python3 blender/stage.py` memberi catatan bila tokoh tidak berbuat apa pun lebih dari 3,2 detik di shot yang lebih dari 3,5 detik.
+
 ## Mode (seluruh gambar)
 `"mode": "malam"`, atau `{"name": "lup", "who": "sari", "at": 1, "dur": 2}`, atau daftar.
 

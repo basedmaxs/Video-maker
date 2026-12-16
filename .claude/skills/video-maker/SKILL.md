@@ -33,6 +33,12 @@ file kita yang digabung ke lingkup yang sama (`toon/load.mjs`): `cast.js` (tokoh
 `wardrobe.js` (rambut, topi, baju, sepatu, aksesori, benda), `xray.js`, `fx.js`. Pakai Pen, kontur, wajah, garis tepi, dan cahaya dari kerangka,
 jangan membuat gaya gambar sendiri. Di set 3D tiap tokoh adalah kartu 2D yang menghadap kamera.
 
+## Akting
+Jangan biarkan tokoh berdiri diam menghadap lensa. Beri tiap aktor `"act"`: `{"role": "bicara", "speaks": true}` untuk yang berbicara dan `"auto"` untuk
+yang mendengar; engine menyusun wajah, tangan, kepala, badan, dan arah hadap dari timing kata (detail dan aturan waktu di `references/story.md`).
+Pose baru kira-kira tiap 2 detik, wajah baru tiap 1,2 detik, gestur selesai 4 frame sebelum katanya, energi 0,6 serius sampai 1,4 komedi.
+Untuk momen penting tulis `beats` sendiri; beat tulisan tangan menang atas yang otomatis. Pemeriksa memberi catatan bila tokoh diam lebih dari 3,2 detik.
+
 ## Kamera
 Kamera adalah daftar key di `"cam": {"keys": [...]}`; sintaksis, preset, rack focus, kontinuitas, dan transisi ada di `references/story.md`.
 Pegangan saat merancang:
