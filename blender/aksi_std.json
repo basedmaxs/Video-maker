@@ -110,7 +110,8 @@
     "head": "none",
     "body": "none"
    }
-  ]
+  ],
+  "kamera": "dua"
  },
  "peluk": {
   "default": {
@@ -164,7 +165,8 @@
     "head": "none",
     "body": "none"
    }
-  ]
+  ],
+  "kamera": "dua"
  },
  "tegur": {
   "default": {

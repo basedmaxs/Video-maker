@@ -28,6 +28,7 @@ Dipanggil sebagai beat: `{ "at": 4.0, "do": "sorak", "tahan": 1.5 }`.
 - Langkah berisi beat biasa (`expr pose head body look item itemL sit jump fall tilt xray ghost`) **atau** aksi bersarang (`"do": ...`, bawaan, makro lain, atau Python).
 - `dt` = jarak waktu dari pemanggilan. `sesudah: true` = tunggu sampai tokoh itu selesai dengan langkah sebelumnya; `sesudah: ["$to"]` = tunggu juga tokoh lain.
   `tahan` = lama tokoh sibuk (akting otomatis tidak mengganggu, aksi berikutnya menunggu). `who` = langkah ini untuk tokoh lain (`"$to"`). `look_ke` = menoleh ke tokoh atau benda. `jika` = lewati langkah bila parameter itu tidak ada.
+- `"kamera": "dua"` pada makro (di samping `langkah`) membuat kamera otomatis memingkai kedua tokoh (pemanggil dan `to`) saat aksi berlangsung.
 - Gerak kepala dan badan bertahan sampai dilepas: akhiri dengan `head: "none"`, `body: "none"`, dan pose `santai`.
 
 ## Python (`video/aksi.py`)
