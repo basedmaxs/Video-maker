@@ -70,9 +70,7 @@
     "to": "$to"
    },
    {
-    "sesudah": [
-     "$to"
-    ],
+    "sesudah": true,
     "pose": "sodor",
     "look_ke": "$to",
     "expr": "senyum",
@@ -80,20 +78,14 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
-    "dt": 0.0,
+    "serentak": true,
     "pose": "sodor",
     "look_ke": "$who",
     "expr": "senyum",
     "tahan": "$tahan"
    },
    {
-    "sesudah": [
-     "$to"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",
@@ -101,10 +93,7 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",
@@ -125,9 +114,7 @@
     "jarak": 0.6
    },
    {
-    "sesudah": [
-     "$to"
-    ],
+    "sesudah": true,
     "pose": "peluk",
     "look_ke": "$to",
     "expr": "senyum",
@@ -136,9 +123,7 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
+    "serentak": true,
     "pose": "peluk",
     "look_ke": "$who",
     "expr": "senyum",
@@ -146,10 +131,7 @@
     "tahan": "$tahan"
    },
    {
-    "sesudah": [
-     "$to"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",
@@ -157,10 +139,7 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",
@@ -316,9 +295,7 @@
     "jarak": 0.9
    },
    {
-    "sesudah": [
-     "$to"
-    ],
+    "sesudah": true,
     "pose": "suap",
     "look_ke": "$to",
     "expr": "senyum",
@@ -326,9 +303,7 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
+    "serentak": true,
     "dt": 0.5,
     "look_ke": "$who",
     "head": "dongak",
@@ -337,20 +312,14 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "pose": "makan",
     "body": "mengunyah",
     "expr": "senyum",
     "tahan": 1.2
    },
    {
-    "sesudah": [
-     "$to"
-    ],
-    "dt": "$tahan",
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",
@@ -386,10 +355,8 @@
    },
    {
     "who": "$to",
+    "serentak": true,
     "dt": 0.35,
-    "sesudah": [
-     "$who"
-    ],
     "expr": "kaget",
     "pose": "kaget",
     "body": "mundur",
@@ -404,10 +371,7 @@
    },
    {
     "who": "$to",
-    "sesudah": [
-     "$who"
-    ],
-    "dt": 1.0,
+    "sesudah": true,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",

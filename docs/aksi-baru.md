@@ -27,7 +27,7 @@ Aksi yang dibuat untuk satu cerita yang berguna lagi disalin ke `blender/aksi_st
 Dipanggil sebagai beat: `{ "at": 4.0, "do": "sorak", "tahan": 1.5 }`.
 - `$nama` diganti nilai kunci yang sama pada beat pemanggil (`to`, `tahan`, `dx`, ...), atau nilai `default`. `$who` = tokoh yang memanggil.
 - Langkah berisi beat biasa (`expr pose head body look item itemL sit jump fall tilt xray ghost`) **atau** aksi bersarang (`"do": ...`, bawaan, makro lain, atau Python).
-- `dt` = jarak waktu dari pemanggilan. `sesudah: true` = tunggu sampai tokoh itu selesai dengan langkah sebelumnya; `sesudah: ["$to"]` = tunggu juga tokoh lain.
+- `dt` = jarak waktu dari pemanggilan. `sesudah: true` = tunggu sampai tokoh itu selesai dengan langkah sebelumnya; `sesudah: ["$to"]` = tunggu juga tokoh lain. `serentak: true` = langkah ini (juga untuk tokoh lain) mulai bersamaan dengan langkah sebelumnya, `dt` dihitung dari situ.
   `tahan` = lama tokoh sibuk (akting otomatis tidak mengganggu, aksi berikutnya menunggu). `who` = langkah ini untuk tokoh lain (`"$to"`). `look_ke` = menoleh ke tokoh atau benda. `jika` = lewati langkah bila parameter itu tidak ada.
 - `"kamera": "dua"` pada makro (di samping `langkah`) membuat kamera otomatis memingkai kedua tokoh (pemanggil dan `to`) saat aksi berlangsung.
 - Gerak kepala dan badan bertahan sampai dilepas: akhiri dengan `head: "none"`, `body: "none"`, dan pose `santai`.

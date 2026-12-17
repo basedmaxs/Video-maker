@@ -64,10 +64,11 @@ def follow_actions(keys, spec, words, t0, dur, auto):
     lead, picked = 0.5, []
     for m in spec["_marks"]:
         t = m["at"] - lead
-        if t < 0.8 and not picked and m["at"] < 1.6:       # an action right at the start: the shot opens on it
+        if t < 0.8 and not picked and m["at"] < 1.6 and m["kind"] != "insert":       # an action right at the start: the shot opens on it
             keys = [dict(s=m["kind"], at3=m["at3"], size=m["size"], az=14)] + keys[1:]
             picked.append((0.0, None))
             continue
+        t = max(t, 0.9) if m["kind"] == "insert" and not picked else t
         if t < 0.8 or t > dur - 0.8 or any(abs(t - u) < 1.2 for u, _ in picked):
             continue
         picked.append((t, dict(s=m["kind"], at3=m["at3"], size=m["size"], az=14 if len(picked) % 2 else -14, at=round(t, 2), dur=0.6)))

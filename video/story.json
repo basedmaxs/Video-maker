@@ -26,7 +26,7 @@
  },
  "shots": [
   {
-   "dur": 13,
+   "dur": 16,
    "set": "kemah",
    "cam": {
     "auto": "kinetik",
@@ -61,7 +61,7 @@
     {
      "name": "peti1",
      "kind": "peti",
-     "x": -1.9,
+     "x": -0.6,
      "z": -0.2,
      "s": 0.8
     }
@@ -83,13 +83,13 @@
        "to": "gelas1"
       },
       {
-       "at": 1.9,
+       "at": 3.0,
        "do": "suap",
        "to": "b",
        "item": "sendok1"
       },
       {
-       "at": 8.6,
+       "at": 11.7,
        "do": "naik",
        "to": "peti1"
       }
@@ -103,9 +103,10 @@
      "act": "auto",
      "beats": [
       {
-       "at": 6.6,
+       "at": 9.2,
        "do": "peluk",
-       "to": "a"
+       "to": "a",
+       "tahan": 1.6
       }
      ]
     }
