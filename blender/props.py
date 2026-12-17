@@ -361,7 +361,7 @@ def do_ambil(c, a, b):
     _reach(c, a, ta + 0.3, tg)
     tgrab = ta + 0.4
     c.beat(a, tgrab, **{hand: p["kind"]})
-    c.mark(ta, "insert", (tg["x"], tg["y"] + 0.2, tg["z"]), 2.0)
+    c.mark(ta, "insert", ((tg["x"] + pos_at(a, ta)[0]) / 2, tg["y"] + 0.35, tg["z"]), max(2.6, (abs(tg["x"] - pos_at(a, ta)[0]) + 0.9) * 1.78))
     p["events"].append((tgrab, False))
     c.busy(a, t, tgrab + 0.8)
 
@@ -383,7 +383,7 @@ def do_taruh(c, a, b):
     tg = c.resolve(to, ta, a["who"]) if to is not None else tg
     _reach(c, a, ta + 0.3, tg)
     tp = ta + 0.4
-    c.mark(ta, "insert", (tg["x"], (tg["top"] if tg["prop"] else tg["y"]) + 0.2, tg["z"]), 2.0)
+    c.mark(ta, "insert", ((tg["x"] + pos_at(a, ta)[0]) / 2, (tg["top"] if tg["prop"] else tg["y"]) + 0.35, tg["z"]), max(2.6, (abs(tg["x"] - pos_at(a, ta)[0]) + 0.9) * 1.78))
     c.beat(a, tp, **{hand: None})
     off = float(b.get("dx", 0.0))
     p = c.new_item_prop(kind, (tg["x"] + off, tg["top"] if tg["prop"] else tg["y"], tg["z"]), hide=True, name=b.get("as"))
@@ -557,7 +557,7 @@ BASE_DO = tuple(DO)
 #   "minum": {"default": {"tahan": 1.4}, "langkah": [
 #       {"do": "ambil", "to": "$to", "jika": "to"},                       nested action (any `do`, built in or new); skipped when `to` is not given
 #       {"sesudah": true, "pose": "angkat", "head": "dongak", "tahan": "$tahan"},   a beat; `sesudah` waits until the actor is free, `tahan` keeps it busy
-#       {"dt": 0.3, "who": "$to", "look_ke": "$who"} ] }                  `dt` offset from the call, `who` another actor, `look_ke` turn toward something
+#       {"dt": 0.3, "who": "$to", "look_ke": "$who", "serentak": true} ] }   `dt` offset from the call (or from the previous step with `serentak`), `who` another actor, `look_ke` turn toward something
 # $name is replaced by the field of the same name in the calling beat ({"at": 3, "do": "minum", "to": "gelas1", "tahan": 2}); $who = the actor.
 # A plugin video/aksi.py adds Python actions (AKSI = {"tendang": fn(c, a, b)}), 3D things (BENDA) and hand-prop names (ALIAS).
 CUSTOM = {"pose": {}, "body": {}}      # poses and body moves defined by blender/pose_std.json, video/pose.json and the story ("pose_baru", "gerak_baru")
@@ -715,7 +715,7 @@ def run(c, a, b, depth=0):
     params = dict(macro.get("default", {}))
     params.update({k: v for k, v in b.items() if k not in ("at", "do")})
     params["who"] = a["who"]
-    first_end = None
+    first_end, last_t = None, b["at"]
     for st in macro.get("langkah", []):
         st = dict(st)
         cond = st.pop("jika", None)
@@ -725,11 +725,12 @@ def run(c, a, b, depth=0):
         who = st.pop("who", a["who"])
         if who not in c.actors:
             raise SystemExit(f"aksi '{name}': tokoh '{who}' tidak ada ({', '.join(c.actors)})")
-        t = b["at"] + float(st.pop("dt", 0.0))
+        t = (last_t if st.pop("serentak", False) else b["at"]) + float(st.pop("dt", 0.0))
         after = st.pop("sesudah", False)
         if after:                                    # true: wait for this actor; a list of names: wait for all of them
             t = max([t, c.free_at[who]] + [c.free_at[n] for n in (after if isinstance(after, list) else []) if n in c.free_at])
         tahan = float(st.pop("tahan", 0.0))
+        last_t = t
         actor = c.actors[who]
         if "do" in st:
             run(c, actor, dict(st, at=t), depth + 1)
