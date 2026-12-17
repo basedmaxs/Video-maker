@@ -31,14 +31,7 @@
    "cam": {
     "auto": "kinetik",
     "who": "a",
-    "to": "b",
-    "things": [
-     [
-      0,
-      0.8,
-      0
-     ]
-    ]
+    "to": "b"
    },
    "props": [
     {
