@@ -27,8 +27,20 @@ def server():
     return _server
 
 
+def custom_of(job):
+    """the story's own poses and body moves that this figure needs (props.CUSTOM)"""
+    import props
+    st = job.get("state") or {}
+    pose = {n: props.CUSTOM["pose"][n] for n in (st.get("pose"), st.get("from")) if n in props.CUSTOM["pose"]}
+    body = {n: props.CUSTOM["body"][n] for n in [(st.get("body") or {}).get("name")] if n in props.CUSTOM["body"]}
+    return {"pose": pose, "body": body} if pose or body else None
+
+
 def sprite(job):
     """RGBA array (h, w, 4) drawn by the toon server"""
+    c = custom_of(job) if "state" in job else None
+    if c:
+        job = dict(job, custom=c)
     p = server()
     p.stdin.write((json.dumps(job) + "\n").encode())
     p.stdin.flush()

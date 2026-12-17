@@ -12,7 +12,7 @@
    },
    {
     "sesudah": true,
-    "pose": "angkat",
+    "pose": "minum",
     "head": "dongak",
     "tahan": "$tahan"
    },
@@ -37,7 +37,7 @@
    },
    {
     "sesudah": true,
-    "pose": "pegang",
+    "pose": "baca",
     "head": "tunduk",
     "expr": "datar",
     "tahan": "$tahan"
@@ -117,6 +117,7 @@
   "default": {
    "tahan": 2.0
   },
+  "kamera": "dua",
   "langkah": [
    {
     "do": "jalan",
@@ -127,7 +128,7 @@
     "sesudah": [
      "$to"
     ],
-    "pose": "terbuka",
+    "pose": "peluk",
     "look_ke": "$to",
     "expr": "senyum",
     "body": "condong",
@@ -138,7 +139,7 @@
     "sesudah": [
      "$who"
     ],
-    "pose": "terbuka",
+    "pose": "peluk",
     "look_ke": "$who",
     "expr": "senyum",
     "body": "condong",
@@ -165,8 +166,7 @@
     "head": "none",
     "body": "none"
    }
-  ],
-  "kamera": "dua"
+  ]
  },
  "tegur": {
   "default": {
@@ -240,6 +240,174 @@
    },
    {
     "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "makan": {
+  "default": {
+   "tahan": 2.4
+  },
+  "langkah": [
+   {
+    "do": "ambil",
+    "to": "$to",
+    "jika": "to"
+   },
+   {
+    "sesudah": true,
+    "pose": "makan",
+    "body": "mengunyah",
+    "expr": "senyum",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "tulis": {
+  "default": {
+   "tahan": 3.0
+  },
+  "langkah": [
+   {
+    "do": "ambil",
+    "to": "$to",
+    "jika": "to"
+   },
+   {
+    "sesudah": true,
+    "pose": "tulis",
+    "head": "tunduk",
+    "expr": "datar",
+    "tahan": "$tahan"
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "suap": {
+  "default": {
+   "tahan": 1.6
+  },
+  "kamera": "dua",
+  "langkah": [
+   {
+    "do": "ambil",
+    "to": "$item",
+    "jika": "item"
+   },
+   {
+    "do": "jalan",
+    "to": "$to",
+    "jarak": 0.9
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "pose": "suap",
+    "look_ke": "$to",
+    "expr": "senyum",
+    "tahan": "$tahan"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": 0.5,
+    "look_ke": "$who",
+    "head": "dongak",
+    "expr": "girang",
+    "tahan": "$tahan"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": "$tahan",
+    "pose": "makan",
+    "body": "mengunyah",
+    "expr": "senyum",
+    "tahan": 1.2
+   },
+   {
+    "sesudah": [
+     "$to"
+    ],
+    "dt": "$tahan",
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   },
+   {
+    "who": "$to",
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   }
+  ]
+ },
+ "pukul": {
+  "default": {
+   "tahan": 1.0
+  },
+  "kamera": "dua",
+  "langkah": [
+   {
+    "do": "jalan",
+    "to": "$to",
+    "jarak": 0.8
+   },
+   {
+    "sesudah": true,
+    "look_ke": "$to",
+    "expr": "marah",
+    "body": "pukul",
+    "tahan": "$tahan"
+   },
+   {
+    "who": "$to",
+    "dt": 0.35,
+    "sesudah": [
+     "$who"
+    ],
+    "expr": "kaget",
+    "pose": "kaget",
+    "body": "mundur",
+    "tahan": 0.9
+   },
+   {
+    "sesudah": true,
+    "tahan": 0.2,
+    "pose": "santai",
+    "head": "none",
+    "body": "none"
+   },
+   {
+    "who": "$to",
+    "sesudah": [
+     "$who"
+    ],
+    "dt": 1.0,
     "tahan": 0.2,
     "pose": "santai",
     "head": "none",

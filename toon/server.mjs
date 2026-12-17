@@ -35,6 +35,7 @@ const draw = (job) => {
   const s = job.s ?? 1, c = createCanvas(Math.round(SHEET.w * s), Math.round(SHEET.h * s)), g = c.getContext("2d");
   g.scale(s, s);
   g.translate(SHEET.x, SHEET.y);
+  T.setCustom(job.custom);
   T.drawFigure(new T.Pen(g), job.look, job.state ?? {}, job.seed ?? 1);
   return c;
 };

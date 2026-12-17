@@ -503,7 +503,7 @@ def do_dorong(c, a, b):
     t = c.stand_up(a, max(t, c.free_at[a["who"]]))
     ta = c.walk(a, t, goal)
     dur = float(b.get("dur", d / 0.6))
-    c.beat(a, ta - 0.3, pose="sodor", body="condong", look=round(0.9 * (1 if ux >= 0 else -1), 2))
+    c.beat(a, ta - 0.3, pose="dorong", body="condong", look=round(0.9 * (1 if ux >= 0 else -1), 2))
     tx, ty, tz, _, _ = prop_state(p, ta)
     c.mark(ta - 0.2, "frame", (tx + dx / 2 - ux * 0.3, 0.6, tz + dz / 2), max(3.4, (abs(dx) + 1.8) * 1.78))
     p["segs"].append(dict(t0=ta, t1=ta + dur, frm=(tx, ty, tz), to=(tx + dx, ty, tz + dz), arc=0.0, spin=0.0))
@@ -513,7 +513,41 @@ def do_dorong(c, a, b):
     c.busy(a, t, ta + dur + 0.2)
 
 
-DO = dict(jalan=do_jalan, lihat=do_lihat, tunjuk=do_tunjuk, ambil=do_ambil, taruh=do_taruh, beri=do_beri, lempar=do_lempar,
+def do_naik(c, a, b):
+    """climb onto a big thing and stand on it (arms over the edge, legs lifted)"""
+    t = b["at"]
+    tg = c.resolve(_need(b, "to", "naik"), t, a["who"])
+    p = tg["prop"]
+    if p is None or p["item"] or p["top"] < 0.1:
+        raise SystemExit(f"aksi 'naik' ({a['who']}): '{b['to']}' harus benda besar. Yang bisa: {', '.join(n for n, v in c.props.items() if not v['item'] and v['top'] >= 0.1) or '-'}")
+    ta = c.approach_front(a, t, tg, 0.5)
+    dur = float(b.get("dur", 0.6 + tg["top"] * 0.9))
+    c.look(a, ta, tg)
+    c.beat(a, ta, body="panjat", pose="santai")
+    a.setdefault("_lift", []).append((ta, ta + dur, lift_at(a, ta), tg["top"]))
+    x, z = pos_at(a, ta + dur)
+    t1 = c.walk(a, ta + dur - 0.15, (tg["x"] + (0.0 if p["hw"] < 0.3 else 0.25 * (1 if x >= tg["x"] else -1)), tg["z"] + p["hd"] * 0.4))
+    c.beat(a, ta + dur, body="none", pose=b.get("pose", "santai"))
+    c.mark(ta, "frame", (tg["x"], tg["top"] / 2 + 0.4, tg["z"]), max(3.4, tg["top"] * 3 + 2.0))
+    c.busy(a, t, max(t1, ta + dur) + 0.2)
+
+
+def do_turun(c, a, b):
+    """climb down to the ground in front of what the actor stands on"""
+    t = max(b["at"], c.free_at[a["who"]])
+    y = lift_at(a, t)
+    if y < 0.05:
+        return
+    x, z = pos_at(a, t)
+    dur = float(b.get("dur", 0.4 + y * 0.5))
+    t1 = c.walk(a, t, (x + float(b.get("dx", 0.5)), z + 0.2))
+    a.setdefault("_lift", []).append((t, t + dur, y, 0.0))
+    c.beat(a, t, body="panjat")
+    c.beat(a, t + dur, body="none")
+    c.busy(a, t, max(t1, t + dur) + 0.1)
+
+
+DO = dict(naik=do_naik, turun=do_turun, jalan=do_jalan, lihat=do_lihat, tunjuk=do_tunjuk, ambil=do_ambil, taruh=do_taruh, beri=do_beri, lempar=do_lempar,
           duduk=do_duduk, berdiri=do_berdiri, dorong=do_dorong)
 BASE_DO = tuple(DO)
 
@@ -526,6 +560,74 @@ BASE_DO = tuple(DO)
 #       {"dt": 0.3, "who": "$to", "look_ke": "$who"} ] }                  `dt` offset from the call, `who` another actor, `look_ke` turn toward something
 # $name is replaced by the field of the same name in the calling beat ({"at": 3, "do": "minum", "to": "gelas1", "tahan": 2}); $who = the actor.
 # A plugin video/aksi.py adds Python actions (AKSI = {"tendang": fn(c, a, b)}), 3D things (BENDA) and hand-prop names (ALIAS).
+CUSTOM = {"pose": {}, "body": {}}      # poses and body moves defined by blender/pose_std.json, video/pose.json and the story ("pose_baru", "gerak_baru")
+ARM_KINDS = ("hang", "hip", "up", "point", "wave", "hold", "offer", "think", "cross", "shock", "pray", "shrug", "clap", "salute", "facepalm", "face", "scratch", "fist", "thumb", "run")
+POSES = ("santai", "pinggul", "angkat", "kaget", "sembah", "silang", "terbuka", "tunjuk", "pegang", "sodor", "lambai", "pikir", "hormat", "kepal", "jempol")
+HEADS = ("none", "angguk", "geleng", "miring", "dongak", "tunduk", "putar", "sentak", "celingak")
+BODIES = ("none", "diam", "bungkuk", "jongkok", "joget", "gemetar", "condong", "mundur", "lemas", "bangga", "tepuk", "tertawa", "menangis", "hormat", "angkat_bahu",
+          "tepuk_jidat", "silang", "garuk", "meringkuk")
+BODY_NUM = ("drop", "squat", "pitch", "air", "headDy", "lean", "dx", "headTilt", "headDx")
+
+
+def check_arm(where, a):
+    if isinstance(a, str):
+        if a not in ARM_KINDS:
+            raise SystemExit(f"{where}: lengan '{a}' tidak dikenal. Bawaan: {', '.join(ARM_KINDS)}; atau {{\"titik\": [siku, tangan], ...}}")
+        return
+    if not isinstance(a, dict) or not isinstance(a.get("titik"), list) or len(a["titik"]) != 2:
+        raise SystemExit(f"{where}: lengan harus berisi \"titik\": [siku, tangan] (dua titik)")
+    for P in a["titik"]:
+        if not isinstance(P, dict) or not any(k in P for k in ("x", "y", "kepala", "badan")):
+            raise SystemExit(f"{where}: titik {P} harus punya x/y (dari bahu), \"kepala\": [fx, fy] atau \"badan\": [fx, fy]")
+        bad = [k for k in P if k not in ("x", "y", "kepala", "badan", "osc")]
+        if bad:
+            raise SystemExit(f"{where}: titik punya kunci tak dikenal {bad} (boleh: x y kepala badan osc)")
+    bad = [k for k in a if k not in ("titik", "lapis", "jari", "kepal", "telapak", "jempol", "sebar")]
+    if bad:
+        raise SystemExit(f"{where}: lengan punya kunci tak dikenal {bad} (boleh: titik lapis jari kepal telapak jempol sebar)")
+
+
+def check_arms(where, d):
+    got = [k for k in ("dua", "sisi", "lawan") if k in d]
+    if not got:
+        raise SystemExit(f"{where}: perlu \"dua\", \"sisi\" atau \"lawan\" (lengan di kedua sisi / sisi yang dihadapi / sisi lain)")
+    for k in got:
+        check_arm(f"{where}.{k}", d[k])
+
+
+def check_custom(kind, name, d):
+    where = f"{'pose_baru' if kind == 'pose' else 'gerak_baru'}.{name}"
+    if kind == "pose":
+        if name in POSES:
+            raise SystemExit(f"{where}: nama itu sudah dipakai pose bawaan")
+        check_arms(where, d)
+        return
+    if name in BODIES:
+        raise SystemExit(f"{where}: nama itu sudah dipakai gerak badan bawaan")
+    bad = [k for k in d if k not in BODY_NUM + ("osc", "naik", "lengan")]
+    if bad:
+        raise SystemExit(f"{where}: kunci tak dikenal {bad} (boleh: {', '.join(BODY_NUM)}, osc, naik, lengan)")
+    for k, v in d.get("osc", {}).items():
+        if k not in BODY_NUM or not isinstance(v, list) or len(v) < 2:
+            raise SystemExit(f"{where}.osc.{k}: bentuknya [amplitudo, hertz, fase] dengan kunci dari {', '.join(BODY_NUM)}")
+    if "lengan" in d:
+        check_arms(where + ".lengan", d["lengan"])
+
+
+def known_poses():
+    return POSES + tuple(CUSTOM["pose"])
+
+
+def check_names(spec):
+    """pose, head and body names of every beat exist (a typo stops here, not after twenty minutes of rendering)"""
+    for a in spec.get("actors", []):
+        for src in [a] + a.get("beats", []):
+            for key, ok in (("pose", known_poses()), ("head", HEADS), ("body", BODIES + tuple(CUSTOM["body"]))):
+                v = src.get(key)
+                if v is not None and v not in ok:
+                    raise SystemExit(f"{a['who']}: {key} '{v}' tidak dikenal. Yang ada: {', '.join(ok)}. Yang baru: pose_baru / gerak_baru (docs/aksi-baru.md)")
+
+
 LIB = {}
 _loaded = {}
 BEAT_KEYS = ("expr", "pose", "head", "body", "look", "item", "itemL", "sit", "jump", "fall", "tilt", "xray", "ghost")
@@ -540,17 +642,29 @@ def _read(path):
     return {}
 
 
-def load_library(story_macros=None):
-    """built-in macros, then the video's own, then the story's; and the video's Python plugin"""
+def load_library(story=None, spec_macros=None):
+    """built-in macros, poses and body moves, then the video's own, then the story's; and the video's Python plugin"""
+    story = story or {}
     video = os.environ.get("VIDEO", "video")
-    key = (video, json.dumps(story_macros, sort_keys=True))
+    key = (video, json.dumps([story.get("aksi"), story.get("pose_baru"), story.get("gerak_baru"), spec_macros], sort_keys=True))
     if _loaded.get("key") == key:
         return
     _loaded["key"] = key
+    here = os.path.dirname(os.path.abspath(__file__))
     LIB.clear()
-    LIB.update(_read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "aksi_std.json")))
+    LIB.update(_read(os.path.join(here, "aksi_std.json")))
     LIB.update(_read(os.path.join(video, "aksi.json")))
-    LIB.update(story_macros or {})
+    LIB.update(story.get("aksi") or {})
+    LIB.update(spec_macros or {})
+    CUSTOM["pose"].clear()
+    CUSTOM["body"].clear()
+    for src in (_read(os.path.join(here, "pose_std.json")), _read(os.path.join(video, "pose.json")),
+                {"pose": story.get("pose_baru") or {}, "body": story.get("gerak_baru") or {}}):
+        for kind in ("pose", "body"):
+            for name, d in (src.get(kind) or {}).items():
+                if not name.startswith("_"):
+                    check_custom(kind, name, d)
+                    CUSTOM[kind][name] = d
     for k in [k for k in DO if k not in BASE_DO]:
         del DO[k]
     path = os.path.join(video, "aksi.py")
@@ -558,7 +672,7 @@ def load_library(story_macros=None):
         import importlib.util
         spec = importlib.util.spec_from_file_location("aksi_video", path)
         mod = importlib.util.module_from_spec(spec)
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        sys.path.insert(0, here)
         try:
             spec.loader.exec_module(mod)
         finally:
@@ -639,11 +753,11 @@ def run(c, a, b, depth=0):
         c.mark(t, "frame", ((A["x"] + B["x"]) / 2, 0.95, (A["z"] + B["z"]) / 2), max(2.8, (abs(A["x"] - B["x"]) + 1.0) * 1.78))
 
 
-def expand_shot(spec, cast, dur, anchors, macros=None):
+def expand_shot(spec, cast, dur, anchors, story=None):
     """turn the `do` beats of a shot into ordinary beats, walks, lifts and prop movements; spec["_props"] = what to draw"""
     if spec.get("_props") is not None:
         return
-    load_library({**(macros or {}), **spec.get("aksi", {})})
+    load_library(story, spec.get("aksi"))
     ctx = Ctx(spec, cast, dur, anchors)
     todo = []
     for a in spec.get("actors", []):
@@ -661,4 +775,5 @@ def expand_shot(spec, cast, dur, anchors, macros=None):
         if "beats" in a:
             a["beats"].sort(key=lambda b: b["at"])
     spec["_props"] = [p for p in ctx.props.values() if not p["anchor"]]
+    check_names(spec)
     spec["_marks"] = sorted(ctx.marks, key=lambda m: m["at"])

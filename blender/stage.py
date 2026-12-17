@@ -154,7 +154,7 @@ def build(story, words, fps):
             if need not in spec:
                 raise SystemExit(f"shot {i + 1} needs \"{need}\"")
         n = int(spec["dur"] * fps + 0.5)
-        props.expand_shot(spec, story["cast"], n / fps, ANCHORS.get(spec["set"], {}), story.get("aksi"))
+        props.expand_shot(spec, story["cast"], n / fps, ANCHORS.get(spec["set"], {}), story)
         act.expand_shot(spec, words, start / fps, n / fps, int(story.get("seed", 3)) * 1000 + i)
         stage = Stage(story, spec, start / fps, words)
         cam = spec["cam"]

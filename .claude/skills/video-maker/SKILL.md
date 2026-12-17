@@ -54,9 +54,10 @@ yang menyentuh benda atau orang. Tulis tiap satu sebagai beat `"do"` pada `at` =
 
 Aturan:
 1. Setiap benda yang disebut naskah dan dipegang atau disentuh harus ada: set tidak punya? Buat di `props` (`meja`, `peti`, `bangku`, gelas, buku...).
-   Kata kerja yang belum ada di daftar tetap dibuat langsung, jangan dibuang dari cerita: cari dulu di makro bawaan (`minum baca lari salam peluk tegur kaget tertawa menangis`),
+   Kata kerja yang belum ada di daftar tetap dibuat langsung, jangan dibuang dari cerita: cari dulu di makro bawaan (`minum makan suap baca tulis lari salam peluk pukul tegur kaget tertawa menangis`, dan `naik`/`turun`),
    lalu susun makro baru dari aksi yang ada, lalu tulis fungsi Python di `video/aksi.py`, dan benda baru lewat `ALIAS`/`BENDA` (urutan dan contoh: `references/aksi-baru.md`).
-   Hanya bila aksinya butuh pose atau gambar tangan yang belum ada di toon, pakai pose terdekat dan katakan itu kepada pengguna dalam laporan akhir.
+   Pose lengan atau gerak badan yang belum ada digambar sendiri dari data (`pose_baru`, `gerak_baru`; bawaan: `minum makan suap dorong peluk tulis baca angkat_berat tangkap`, `panjat pukul angkat_beban mengunyah`; aksi `naik` dan `turun`).
+   Hanya yang di luar jangkauan (kontak tiga dimensi tepat antar tokoh, gerak kaki selain jalan/lari/duduk/jongkok, jari rumit, benda kecil yang belum digambar) dikerjakan dengan pendekatan terdekat dan disebut terus terang dalam laporan akhir.
 2. Aksi tidak berhimpitan: beri jeda cukup untuk berjalan (0,9 m/detik) dan mengulur tangan. Beri-terima sekitar 3 detik bila tokoh berjauhan.
 3. Kamera mengikuti aksi: key kamera mendarat pada benda atau tangan sebelum aksinya (`insert` pada benda, lalu `ms` saat diberikan).
 4. Bukan semua kalimat butuh aksi; kalimat percakapan tetap memakai `"act"`.

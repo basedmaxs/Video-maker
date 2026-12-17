@@ -43,6 +43,27 @@ const BODY_MOVES = {
   meringkuk: (M, t) => { M.drop += 0.42; M.headDy += 14; M.arms = { "-1": "cross", 1: "cross" }; M.dx += 2 * Math.sin(t * 55); },
 };
 
+/** arms of a story-defined pose or body move: {"dua": arm, "sisi": arm, "lawan": arm}, an arm is a built-in kind ("up", "hold", ...) or {titik, lapis, ...} */
+const armDef = (d, side) => {
+  const k = {};
+  if (d.dua) k[-1] = k[1] = d.dua;
+  if (d.sisi) k[side] = d.sisi;
+  if (d.lawan) k[-side] = d.lawan;
+  return k;
+};
+/** a body move a story defines itself: numbers are offsets that arrive over `naik` seconds; lean, dx, headTilt, headDx lean toward the side faced;
+ *  osc {key: [amplitude, hertz, phase]} adds a swing; lengan sets the arms */
+const customBody = (d) => (M, t, side) => {
+  const k = backOut(t / (d.naik ?? 0.35));
+  for (const key of ["drop", "squat", "pitch", "air", "headDy"]) if (d[key]) M[key] += d[key] * k;
+  for (const key of ["lean", "dx", "headTilt", "headDx"]) if (d[key]) M[key] += d[key] * side * k;
+  for (const [key, [amp, hz, ph = 0]] of Object.entries(d.osc ?? {})) {
+    const v = amp * Math.sin(t * hz * 6.2832 + ph);
+    M[key] += ["lean", "dx", "headTilt", "headDx"].includes(key) ? v * side : v;
+  }
+  if (d.lengan) M.arms = armDef(d.lengan, side);
+};
+
 /** offsets for one instant. st: t, talk, walk, run, air, head {name,t}, body {name,t} */
 const motionOf = (st, side, seed) => {
   const t = st.t ?? 0;
@@ -58,8 +79,8 @@ const motionOf = (st, side, seed) => {
     M.lean += 1.2 * Math.sin(t * 2.2 + seed);
   }
   if (st.body) {
-    const f = BODY_MOVES[st.body.name];
-    if (!f) throw new Error(`unknown body '${st.body.name}': ${Object.keys(BODY_MOVES).join(", ")}`);
+    const f = BODY_MOVES[st.body.name] ?? (CUSTOM.body[st.body.name] ? customBody(CUSTOM.body[st.body.name]) : null);
+    if (!f) throw new Error(`unknown body '${st.body.name}': ${[...Object.keys(BODY_MOVES), ...Object.keys(CUSTOM.body)].join(", ")}`);
     f(M, st.body.t, side);
   }
   if (st.head) {

@@ -1,0 +1,283 @@
+{
+ "_catatan": "Pose dan gerak badan bawaan yang digambar dari data (cast.js/motion.js membacanya). Salin dan ubah, atau tulis yang baru di story.json (pose_baru, gerak_baru). Lihat docs/aksi-baru.md",
+ "pose": {
+  "minum": {
+   "sisi": {
+    "titik": [
+     {
+      "x": 14,
+      "y": 0.3
+     },
+     {
+      "kepala": [
+       0.36,
+       0.62
+      ]
+     }
+    ],
+    "lapis": "atas"
+   }
+  },
+  "makan": {
+   "sisi": {
+    "titik": [
+     {
+      "x": 14,
+      "y": 0.3
+     },
+     {
+      "kepala": [
+       0.36,
+       0.62
+      ],
+      "osc": [
+       3,
+       -9,
+       1.6,
+       0
+      ]
+     }
+    ],
+    "lapis": "atas"
+   }
+  },
+  "suap": {
+   "sisi": {
+    "titik": [
+     {
+      "x": 22,
+      "y": 0.26
+     },
+     {
+      "x": 64,
+      "y": 0.02,
+      "osc": [
+       2,
+       -4,
+       2.2,
+       0
+      ]
+     }
+    ],
+    "lapis": "depan"
+   }
+  },
+  "dorong": {
+   "dua": {
+    "titik": [
+     {
+      "x": 22,
+      "y": 0.2
+     },
+     {
+      "x": 50,
+      "y": 0.04
+     }
+    ],
+    "lapis": "depan"
+   }
+  },
+  "peluk": {
+   "dua": {
+    "titik": [
+     {
+      "x": 34,
+      "y": 0.1
+     },
+     {
+      "x": 12,
+      "y": 0.12
+     }
+    ],
+    "lapis": "depan"
+   }
+  },
+  "tulis": {
+   "sisi": {
+    "titik": [
+     {
+      "x": 14,
+      "y": 0.4
+     },
+     {
+      "x": 42,
+      "y": 0.3,
+      "osc": [
+       5,
+       2,
+       3.2,
+       0
+      ]
+     }
+    ],
+    "lapis": "depan"
+   },
+   "lawan": "hold"
+  },
+  "baca": {
+   "dua": "hold"
+  },
+  "angkat_berat": {
+   "dua": {
+    "titik": [
+     {
+      "x": 22,
+      "y": 0.34
+     },
+     {
+      "x": 16,
+      "y": 0.56
+     }
+    ],
+    "lapis": "depan"
+   }
+  },
+  "tangkap": {
+   "dua": {
+    "titik": [
+     {
+      "x": 26,
+      "y": 0.0
+     },
+     {
+      "x": 38,
+      "y": -0.3
+     }
+    ],
+    "lapis": "depan"
+   }
+  }
+ },
+ "body": {
+  "panjat": {
+   "naik": 0.3,
+   "air": 0.1,
+   "osc": {
+    "drop": [
+     0.03,
+     2.4,
+     0
+    ]
+   },
+   "lengan": {
+    "sisi": {
+     "titik": [
+      {
+       "x": 14,
+       "y": -0.3,
+       "osc": [
+        0,
+        -9,
+        1.2,
+        0
+       ]
+      },
+      {
+       "x": 24,
+       "y": -0.78,
+       "osc": [
+        0,
+        -18,
+        1.2,
+        0
+       ]
+      }
+     ]
+    },
+    "lawan": {
+     "titik": [
+      {
+       "x": 14,
+       "y": -0.3,
+       "osc": [
+        0,
+        -9,
+        1.2,
+        3.14
+       ]
+      },
+      {
+       "x": 24,
+       "y": -0.78,
+       "osc": [
+        0,
+        -18,
+        1.2,
+        3.14
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "pukul": {
+   "naik": 0.12,
+   "lean": 6,
+   "osc": {
+    "lean": [
+     6,
+     2.5,
+     0
+    ]
+   },
+   "lengan": {
+    "sisi": {
+     "titik": [
+      {
+       "x": 24,
+       "y": 0.1,
+       "osc": [
+        8,
+        0,
+        5
+       ]
+      },
+      {
+       "x": 52,
+       "y": -0.1,
+       "osc": [
+        34,
+        6,
+        5
+       ]
+      }
+     ],
+     "kepal": true,
+     "lapis": "depan"
+    },
+    "lawan": "hip"
+   }
+  },
+  "angkat_beban": {
+   "naik": 0.4,
+   "drop": 0.12,
+   "squat": 0.04,
+   "lean": -4,
+   "lengan": {
+    "dua": {
+     "titik": [
+      {
+       "x": 22,
+       "y": 0.34
+      },
+      {
+       "x": 16,
+       "y": 0.56
+      }
+     ],
+     "lapis": "depan"
+    }
+   }
+  },
+  "mengunyah": {
+   "naik": 0.1,
+   "osc": {
+    "headDy": [
+     2.5,
+     3.5,
+     0
+    ]
+   }
+  }
+ }
+}

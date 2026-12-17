@@ -24,9 +24,15 @@ const faceFor = (expr, talk) => {
 const BOTH = { pinggul: "hip", angkat: "up", kaget: "shock", sembah: "pray", silang: "cross", terbuka: "shrug" };
 const ONE = { tunjuk: "point", pegang: "hold", sodor: "offer", lambai: "wave", pikir: "think", hormat: "salute", kepal: "fist", jempol: "thumb" };
 
+/** poses and body moves a story defines itself (story.json "pose_baru" / "gerak_baru", see blender/props.py): sent with every job */
+let CUSTOM = { pose: {}, body: {} };
+const setCustom = (c) => { CUSTOM = { pose: c?.pose ?? {}, body: c?.body ?? {} }; };
+
 const armsOf = (pose, side, item, itemL) => {
-  if (pose !== "santai" && !(pose in BOTH) && !(pose in ONE)) throw new Error(`unknown pose '${pose}': santai ${Object.keys({ ...BOTH, ...ONE }).join(" ")}`);
+  const cp = CUSTOM.pose[pose];
+  if (pose !== "santai" && !cp && !(pose in BOTH) && !(pose in ONE)) throw new Error(`unknown pose '${pose}': santai ${Object.keys({ ...BOTH, ...ONE, ...CUSTOM.pose }).join(" ")}`);
   const kinds = { "-1": "hang", 1: "hang" };
+  if (cp) Object.assign(kinds, armDef(cp, side));
   if (BOTH[pose]) kinds[-1] = kinds[1] = BOTH[pose];
   if (ONE[pose]) kinds[side] = ONE[pose];
   if (pose === "pikir") kinds[-side] = "cross";
@@ -80,6 +86,17 @@ const person = (p, look, st, seed) => {
   const arm = (s, kind) => {
     const o = S(s), X = (k) => tcx + s * (T.a * 1.1 + k * u), sw = walk === null ? 0 : s * Math.sin(two * phase);
     const A = (pts, extra) => ({ s, pts: [o, ...pts], ...extra });
+    if (kind && typeof kind === "object") {          // an arm a story drew itself: elbow and hand points, each from the shoulder, the head or the torso
+      const pt = (P) => {
+        let x, y;
+        if (P.kepala) { x = cx + s * P.kepala[0] * H.a; y = hc + P.kepala[1] * H.b; }
+        else if (P.badan) { x = tcx + s * P.badan[0] * T.a; y = chin + P.badan[1] * HH; }
+        else { x = X(P.x ?? 0); y = o[1] + (P.y ?? 0) * HH; }
+        if (P.osc) { const [ax, ay, hz, ph = 0] = P.osc, w = Math.sin(t * hz * two + ph); x += s * ax * u * w; y += ay * u * w; }
+        return [x, y];
+      };
+      return A(kind.titik.map(pt), { front: kind.lapis === "depan", top: kind.lapis === "atas", finger: !!kind.jari, fist: !!kind.kepal, palm: !!kind.telapak, thumb: !!kind.jempol, splay: !!kind.sebar });
+    }
     switch (kind) {
       case "hip": return A([[X(22), o[1] + 0.3 * HH], [tcx + s * 0.95 * T.a, torsoBot - 0.3 * HH]]);
       case "up": return A([[X(16), o[1] - 0.28 * HH], [X(26 + 3 * Math.sin(t * 11)), o[1] - 0.72 * HH]]);
