@@ -4,6 +4,7 @@ import { World, PROPS } from './world.js';
 import { frameCamera, subjectInfo, screenCheck } from './camera.js';
 import { rencana, bingkaiNarator } from './narrator.js';
 import { rencanaFarm, bingkaiFarm } from './farming.js';
+import { kunciHalus, bingkaiHalus } from './halus.js';
 import { FX } from './fx.js';
 import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
@@ -43,14 +44,15 @@ export class Director {
     });
     shots.forEach((o, i) => { const nxt = shots[i + 1]; o.t1 = nxt ? nxt.t0 : Math.max(o.t0 + (o.dur || 1), (o.words.length ? o.words[o.words.length - 1].e : o.t0) + (story.tail ?? .9)); if (!o.toks.length) { o.t1 = o.t0 + (o.dur || 1.2); if (nxt) nxt.t0 = Math.max(nxt.t0, o.t1); } });
     const B = story.beat;
-    // gaya kamera: 'narator' (bawaan, lihat narrator.js); 'tenang' = potongan jarang, denyut halus di awal birama; 'kencang' = potong & zoom tiap beat
+    // gaya kamera: 'halus' (bawaan, lihat halus.js); 'farming' = potong tiap ketukan ke benda; 'narator'; 'tenang' = potongan jarang, denyut halus di awal birama; 'kencang' = potong & zoom tiap beat
     const dialog = (story.shots || []).some((s) => s.talk || Object.values(s.act || {}).some((a) => a && a.talk));
-    const gaya = B?.style || (dialog || story.narator === false ? 'tenang' : 'farming'); this.narator = gaya === 'narator' && story.narator !== false;
+    const gaya = B?.style || (dialog || story.narator === false ? 'tenang' : 'halus'); this.narator = gaya === 'narator' && story.narator !== false;
     this.farm = gaya === 'farming' ? { T: 60 / (B?.bpm || 124), off: B?.off || 0, tiap: B?.tiap || 2 } : null;
+    this.halus = gaya === 'halus' ? { T: 60 / (B?.bpm || 124), off: B?.off || 0, tiap: 2 } : null; this._jalur = null; // bpm hanya untuk ayunan palu, kamera tidak mengikutinya
     const P = gaya === 'narator' || gaya === 'farming' ? { punch: 0, bob: 0, minEvery: 0, azK: 0, fillK: 0, decay: 3.5, weak: 0, strong: 0 }
       : gaya === 'kencang' ? { punch: .07, bob: .012, minEvery: 0, azK: 1, fillK: 1, decay: 6.5, weak: 1, strong: 1.7 }
       : { punch: .025, bob: .002, minEvery: 8, azK: .55, fillK: .45, decay: 3.5, weak: 0, strong: 1 };
-    this.beat = B ? { ...P, bpm: B.bpm, T: 60 / B.bpm, off: B.off || 0, punch: B.punch ?? P.punch, bar: B.bar ?? 4, bob: B.bob ?? P.bob } : null;
+    this.beat = B && !this.halus ? { ...P, bpm: B.bpm, T: 60 / B.bpm, off: B.off || 0, punch: B.punch ?? P.punch, bar: B.bar ?? 4, bob: B.bob ?? P.bob } : null;
     if (this.farm) kunciKisi(shots, this.farm);
     else if (this.beat && B.snap !== false) for (let i = 1; i < shots.length; i++) { // potongan jatuh tepat di ketukan, tapi tidak memotong kata
       const o = shots[i], pv = shots[i - 1], T = this.beat.T, lo = (pv.words.length ? pv.words[pv.words.length - 1].e + .03 : pv.t0 + .5), hi = (o.words.length ? o.words[0].s + .06 : o.t0 + .3);
@@ -114,13 +116,27 @@ export class Director {
     }
   }
 
-  seek(t) {
-    t = clamp(t, 0, this.duration - 1e-3);
-    const sh = this.shotAt(t); if (sh !== this.cur) this.enter(sh);
-    const w = this.curWorld, lt = t - sh.t0, dur = sh.t1 - sh.t0, u = clamp(lt / dur);
-    // benda kembali ke keadaan dasar tiap bingkai: operasi `do` dari shot sebelumnya tidak boleh tertinggal
+  // jalur kamera halus: seluruh shot dibaca sekali, berurutan, dari keadaan dasar
+  _buatJalur() {
+    const kunci = [], rencanaShot = new Map();
+    for (const sh of this.shots) {
+      if ((sh.cam || {}).from || sh.cam?.farm === false || [].concat(sh.talk || []).length) continue;
+      this.enter(sh); const w = this.curWorld; this._dasar(w, sh.t0);
+      const plan = rencanaFarm(this.story, w, sh, this.halus); rencanaShot.set(sh, plan); kunciHalus(w, sh, plan, this.W / this.H, this.halus, kunci);
+    }
+    this.cur = null; this._jalur = { kunci, rencanaShot };
+  }
+  _dasar(w, t) { // benda kembali ke keadaan dasar tiap bingkai: operasi `do` dari shot sebelumnya tidak boleh tertinggal
     w.items.forEach((o) => { const b = o.userData.base; if (!b) return; o.position.copy(b.p); o.rotation.set(b.r.x, b.r.y, b.r.z); o.scale.copy(b.s); if (o.userData.pivot) o.userData.pivot.rotation.set(0, 0, 0); o.visible = o.userData.home ? o.userData.home.v : true; });
     w.update(t);
+  }
+
+  seek(t) {
+    t = clamp(t, 0, this.duration - 1e-3);
+    if (this.halus && !this._jalur) this._buatJalur();
+    const sh = this.shotAt(t); if (sh !== this.cur) this.enter(sh);
+    const w = this.curWorld, lt = t - sh.t0, dur = sh.t1 - sh.t0, u = clamp(lt / dur);
+    this._dasar(w, t);
     if (this.farm && this._farm?.sh !== sh && !(sh.cam || {}).from) this._farm = { sh, plan: rencanaFarm(this.story, w, sh, this.farm) }; // rencana dibuat saat benda masih di keadaan dasar: sama di bingkai mana pun
     // benda: gerak/putar/muncul
     for (const op of sh.do || []) {
@@ -170,8 +186,9 @@ export class Director {
     Object.values(w._alat || {}).forEach((g) => { g.visible = false; }); if (w._lampu) w._lampu.visible = false;
     let farm = null;
     if (this.farm && !spec.from && cs.farm !== false && !talkIds.length) { if (this._farm.plan.segs.length) farm = this._farm.plan; }
-    if (farm && !cs.orang) for (const p of w.people.values()) p.root.visible = false;
-    const { target, pos } = farm ? bingkaiFarm(cam, w, farm, sh, t, this.W / this.H, this.farm) : bingkaiNarator(cam, w, spec, sorot, uu, t, this.W / this.H);
+    const halus = this.halus && this._jalur.rencanaShot.get(sh)?.daftar?.length ? this._jalur.rencanaShot.get(sh) : null;
+    if ((farm || halus) && !cs.orang) for (const p of w.people.values()) p.root.visible = false;
+    const { target, pos } = halus ? bingkaiHalus(cam, w, this._jalur.kunci, halus, sh, t, this.W / this.H, this.halus) : farm ? bingkaiFarm(cam, w, farm, sh, t, this.W / this.H, this.farm) : bingkaiNarator(cam, w, spec, sorot, uu, t, this.W / this.H);
     for (const p of w.people.values()) if (p.aimHeld) p.aimHeld(pos);
     for (const p of w.people.values()) if (p.postFace) p.postFace(pos, w.people);
     const rr = clamp(pos.distanceTo(target) * 1.25 + 4, 9, 46); this.stage.fitShadow(target, rr); this.stage.portrait(target);

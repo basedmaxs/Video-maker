@@ -1,5 +1,9 @@
 # Perubahan
 
+## v19 (kamera halus, tanpa beat)
+- Gaya bawaan baru `halus` (`engine/halus.js`): kamera meluncur ke benda mengikuti narasi, tidak mengikuti musik; potong hanya saat pindah tempat.
+- `farming` tetap ada sebagai pilihan.
+
 ## v18 (beat kamera teratur)
 - Potongan kamera memakai satu kisi tetap tiap `beat.tiap` ketukan; awal shot, `do.at`, dan `sfx.at` ikut dikunci ke ketukan.
 - Gerak tiap potongan seragam; whip, roll, dan denyut zoom dibuang.

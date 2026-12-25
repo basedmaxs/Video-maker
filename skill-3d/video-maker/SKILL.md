@@ -25,18 +25,24 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
    `python3 S/scripts/render.py timeline P` → `python3 S/scripts/audio.py P --voice P/suara.mp3 --mood curious` → `python3 S/scripts/render.py stitch P --w 720 --audio P/build/mix.wav --out P/video.mp4`.
 9. **Serahkan** `P/video.mp4` (present_files) + sebutkan: jumlah shot, durasi, bagian yang masih perkiraan, kredit aset. Tawarkan revisi per shot (render ulang hanya perlu bila `story.js` berubah; potongan lama dihapus: `rm -r P/build/seg_*`).
 
-## Kamera farming (bawaan, v18)
-- Gaya bawaan untuk video bernarasi (tanpa dialog): kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).
+## Kamera halus (bawaan, v19)
+- Gaya bawaan video bernarasi (tanpa dialog). **Tidak mengikuti musik**: tanpa potongan beat, hentakan, atau denyut zoom (pengguna menolak semua gaya beat).
+- Satu gerakan menerus yang meluncur ke benda saat namanya disebut; luncuran makin lama bila jaraknya jauh. Potong hanya bila adegan pindah tempat.
+- Sasaran per shot bisa dipilih lewat `cam.benda` (`{on, az, el, jarak, off}`); sudut yang ditulis sendiri tidak dibatasi. Tokoh tersembunyi kecuali `cam.orang`.
+- `story.beat.bpm` hanya untuk musik dan ayunan alat. Setelah mengganti gaya kamera, jalankan ulang `timeline` lalu `audio.py`.
+
+## Kamera farming (opsional: `beat.style: 'farming'`)
+- Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).
 - **Satu kisi ketukan untuk seluruh video**: potongan hanya tiap 2 ketukan (`beat.tiap`, naikkan ke 4 bila terasa terlalu cepat), dihitung dari awal lagu. Awal shot digeser ke titik kisi yang paling sedikit memotong ucapan; `do.at` dan `sfx.at` dibulatkan ke ketukan.
 - **Gerak selalu sama**: tiga sudut bergiliran, hentakan zoom 0,2 dtk tepat di potongan, lalu maju pelan. Tanpa whip, roll, atau denyut zoom.
 - Jarak dan sisi pandang dihitung dari keadaan dasar benda supaya kamera tidak meloncat di tengah potongan saat benda muncul atau bergerak.
 - **Tokoh tidak harus tampil**: disembunyikan, dan gerinda/las/palu/nampan bergerak sendiri. `cam.orang:true` menampilkan tokoh untuk shot yang memang tentang orang.
 - Sasaran otomatis dari nama benda di narasi (`narator.kata` untuk sinonim). Atur sendiri dengan `cam.benda:['tutup',{on:'vb',az:90,el:5,jarak:1.5}]` bila sebuah shot tertutup benda lain atau terlalu dekat.
-- `story.beat={bpm:124,off:0,tiap:2,style:'farming'}`; samakan bpm dengan musik (`audio.py --mood playful` = 124). Gaya lain: `'narator'`, `'tenang'`, `'kencang'`. `cam.farm:false` mematikan per shot.
+- `story.beat={bpm:124,off:0,tiap:2,style:'farming'}` (hanya bila memilih farming); samakan bpm dengan musik (`audio.py --mood playful` = 124). Gaya lain: `'narator'`, `'tenang'`, `'kencang'`. `cam.farm:false` mematikan per shot.
 - Selalu lihat `render.py still PROYEK --at .15,.55,.92` sebelum render penuh.
 
 ## Pemanggang drum dan sinkron ketukan (v14)
-- Musik: `audio.py PROYEK --voice suara.wav --mood playful` (124 bpm). `cam.cuts` hanya dipakai gaya `tenang`/`kencang`; gaya kamera bawaan ada di bagian "Kamera farming" di atas.
+- Musik: `audio.py PROYEK --voice suara.wav --mood playful` (124 bpm). `cam.cuts` hanya dipakai gaya `tenang`/`kencang`; gaya kamera bawaan ada di bagian "Kamera halus" di atas.
 - Tanpa transkrip otomatis (host model diblokir), minta naskah dari pengguna lalu `align.py` memetakannya ke jeda suara.
 - Benda baru: `bbq` (bagian-bagian drum), `steak`, `ribs`, `dial`, `coil`; alat `welder grinder tray`; op `rot` dan `arc`. Lihat `examples/demo-pemanggang` dan `engine/props_bbq.js`.
 - Cek lembar `render.py still --at .1,.5,.9` sebelum render penuh; lebar potret sempit, pakai `dist` 4-5 m untuk tokoh + benda.

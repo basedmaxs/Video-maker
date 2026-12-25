@@ -36,12 +36,19 @@ export function rencanaFarm(story, w, sh, bt) {
   // induk = benda terbesar: dipakai untuk memilih sisi & tinggi pandang tiap bagian
   let induk = null, besar = 0;
   for (const id of new Set([...daftar.map((d) => d.on), sh.on])) { if (!id || id === 'alat' || !ada(id)) continue; const d = subjectInfo(w, id).dims?.length() || 0; if (d > besar) { besar = d; induk = id; } }
-  // sisi & tinggi pandang dihitung sekali dari keadaan dasar: benda yang bergerak di tengah potongan tidak membuat kamera meloncat di luar ketukan
-  if (induk) { const p = subjectInfo(w, induk).c; for (const s of segs) { if (s.on === induk || s.on === 'alat') continue; const c = subjectInfo(w, s.on, s.part).c, dx = c.x - p.x, dz = c.z - p.z, h = Math.hypot(dx, dz); if (h > .18 && h < 1.6) s.sisi = Math.atan2(dx, dz) * 180 / Math.PI; s.rendah = c.y < p.y - .2; s.tinggi = c.y > p.y + .2; } }
-  // ukuran (penentu jarak) dan bentuk diambil dari keadaan dasar: benda yang muncul membesar atau berputar tidak membuat kamera maju-mundur sendiri
-  for (const s of segs) { if (s.on === 'alat') continue; const info = subjectInfo(w, s.on, s.part), d = info.dims; s.diag = d ? d.length() : .9; s.memanjang = !!d && d.x > d.z * 1.25; s.diam = (sh.do || []).some((o) => o.id === s.on && o.pop != null) ? info.c.clone() : null; }
+  for (const e of segs) ukur(w, sh, e, induk);
   const bid = induk ? subjectInfo(w, induk).dims?.length() || 0 : 0;
-  return { segs, alat, induk, bid };
+  return { segs, alat, induk, bid, daftar, events };
+}
+
+// sisi, tinggi, ukuran, dan bentuk sasaran dari keadaan dasar: kamera tidak meloncat atau maju-mundur saat benda muncul/bergerak
+export function ukur(w, sh, e, induk) {
+  if (e.on === 'alat') return e;
+  const info = subjectInfo(w, e.on, e.part), d = info.dims, c = info.c;
+  if (induk && e.on !== induk) { const p = subjectInfo(w, induk).c, dx = c.x - p.x, dz = c.z - p.z, h = Math.hypot(dx, dz); if (h > .18 && h < 1.6) e.sisi = Math.atan2(dx, dz) * 180 / Math.PI; e.rendah = c.y < p.y - .2; e.tinggi = c.y > p.y + .2; }
+  e.diag = d ? d.length() : .9; e.memanjang = !!d && d.x > d.z * 1.25;
+  if (induk && e.on !== induk && e.sisi == null) { const q = subjectInfo(w, induk).dims; if (q && q.x > q.z * 1.25) e.memanjang = true; } // bagian di tengah benda memanjang ikut aturan induknya e.diam = (sh.do || []).some((o) => o.id === e.on && o.pop != null) ? c.clone() : null;
+  return e;
 }
 
 // alat tanpa tangan: menyentuh sasaran, palu memukul tepat di ketukan
@@ -93,6 +100,11 @@ function pose(w, plan, s, t, cs, aspect, alatObj) {
   return { pos, target, az };
 }
 
+export function terangi(w, pos, target) {
+  if (!w._lampu) { w._lampu = new THREE.DirectionalLight('#fff2dc', 1.5); w.group.add(w._lampu, w._lampu.target); }
+  w._lampu.visible = true; w._lampu.position.copy(pos).add(new THREE.Vector3(.8, 1.2, 0)); w._lampu.target.position.copy(target);
+}
+
 export function bingkaiFarm(cam, w, plan, sh, t, aspect, bt) {
   const cs = sh.cam || {}, segs = plan.segs; let i = 0; while (i < segs.length - 1 && t >= segs[i + 1].t) i++;
   const s = segs[i];
@@ -103,7 +115,6 @@ export function bingkaiFarm(cam, w, plan, sh, t, aspect, bt) {
   cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(target);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   // lampu pengisi dari arah kamera supaya detail benda gelap tetap terbaca
-  if (!w._lampu) { w._lampu = new THREE.DirectionalLight('#fff2dc', 1.5); w.group.add(w._lampu, w._lampu.target); }
-  w._lampu.visible = true; w._lampu.position.copy(pos).add(new THREE.Vector3(.8, 1.2, 0)); w._lampu.target.position.copy(target);
+  terangi(w, pos, target);
   return { target, pos };
 }
