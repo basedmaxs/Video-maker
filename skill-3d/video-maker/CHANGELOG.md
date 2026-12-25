@@ -1,0 +1,69 @@
+# Perubahan
+
+## v17 (kamera farming ke benda)
+- Gaya bawaan baru `farming` (`engine/farming.js`): fokus benda, potong/meluncur di ketukan, denyut zoom, tokoh disembunyikan, alat bergerak sendiri, lampu pengisi dari arah kamera.
+- `cam.benda`, `cam.orang`, `cam.farm:false`, `beat.tiap`.
+- Drum pemanggang diterangkan (#565d6b) agar detailnya terbaca.
+
+## v16 (kamera narator aktif)
+- Gaya bawaan baru `narator` (`engine/narrator.js`): gambar lebar, lalu meluncur ke benda/tokoh tepat saat namanya disebut; tanpa potongan beat dan denyut zoom. Kamera tetap di sisi pandang yang sama.
+- `story.narator.kata` untuk sinonim; `cam.sorot:false` mematikan per shot.
+
+## v15 (kamera beat lebih tenang)
+- Gaya bawaan `beat.style:'tenang'`: potongan minimal tiap 8 ketukan, variasi sudut dan zoom diperkecil, denyut zoom halus hanya di awal birama.
+- `beat.style:'kencang'` mengembalikan gaya v14.
+
+## v14 (kamera "beat farming" ala Shorts, pemanggang drum)
+- **Kamera mengikuti ketukan:** `story.beat={bpm,off,snap,punch,bar,bob}`. Awal shot dikunci ke ketukan terdekat di antara kata terakhir shot sebelumnya dan kata pertama shot ini; tiap ketukan ada denyut fov (lebih kuat di ketukan pertama birama) dan sedikit loncatan tinggi.
+- `cam.cuts:{every,az:[],el:[],fill:[],move:[],phase}`: tiap N ketukan potong ke sudut/zoom/gerak baru. `cam.beat:false` mematikan, `cam.punch` mengubah kekuatan. Cocokkan `beat.bpm` dengan musik: `audio.py --mood playful` = 124 bpm.
+- Tiap bingkai, semua benda dikembalikan ke keadaan dasar (posisi, skala, putaran pivot, `visible`) sebelum `w.update(t)`, jadi tutup/engsel tidak "ingat" shot sebelumnya. Benda yang disembunyikan pembangun dunia harus juga `userData.home.v=false`; op `vis:true` menampilkannya.
+- Op `do` baru: `rot:{axis,from,to,dur,ease:'back',wobble}` (memutar `userData.pivot` bila ada) dan `arc:{from,to,h,dur,tumble,spinY}` (lemparan parabola).
+- `engine/props_bbq.js`: pemanggang drum modular (`bbq`: drum, badan, tutup, engsel, kaki, pegangan, penampung abu, ventilasi, jeruji, roda, rak, termometer, api rumput, bara) plus `steak`, `ribs`, `dial`, `coil`.
+- Alat baru: `welder`, `grinder`, `tray`; aksi baru: `weld grind ouch cheer point think carrytray`.
+- Kamera: `spec.fovK` dan `spec.bobK`. Lebar pandang potret hanya sekitar .5 x jarak, jadi tokoh + benda berdampingan butuh jarak 4-5 m.
+- Video panjang (100 dtk+) di 1080x1920 CRF 23 bisa >80 MB; encode ulang `-b:v 1850k` agar <30 MB.
+
+## v13 (periksa video jadi, perbaikan bug gambar)
+- **Bug mesin:** tokoh tenggelam ke tanah/jongkok menumpuk saat video dirender berurutan (pinggul tidak dikembalikan sebelum `crouch` motion.js; gambar uji tidak menampakkan). Diperbaiki di actor.js.
+- `scripts/seq_check.py`: membandingkan bingkai hasil lompat dengan hasil render berurutan per shot; mendeteksi keadaan yang menumpuk.
+- Kepiting digambar ulang (kaki menempel, capit berlengan, mata bertangkai, lebih kecil); api unggun berlidah gradasi dengan bara dan cahaya; karung berbentuk kantong dengan leher terikat dan mulut; teks kata dipindah ke 68% dan kata berikutnya lebih terang.
+- Bayangan bulat otomatis di bawah batu, semak, peti, dll. pada `W.scatter`/`W.dress`.
+- Contoh simulasi: kamera shot pohon, pondok, dan malam diperbaiki; rangka/atap disembunyikan sebelum dibangun; kapal tidak melayang.
+
+## v12 (perbaikan benda)
+- `scripts/props_check.py`: membangun semua 150 benda di browser dan menandai GALAT, KOSONG, NAN, TERKUBUR, MELAYANG, GESER, UKURAN, UV, WARNA, BERAT, S-GANDA, DUPLIKAT. `doctor.py` menjalankannya.
+- `scripts/assets.py all`: lembar visual semua benda dengan kamera otomatis dari ukuran asli.
+- W.add: `at:[x,z]` menempel ke tanah; pesan galat menyebut nama benda; daftar `NO_SCALE` tunggal.
+- Bug diperbaiki: skala ganda `s` (shell, starfish, mushroom, bush2, crate2, barrel2, crate), nama `tent` yang menimpa tenda lama (aset baru jadi `tent2`), pond (cincin menutupi air), stopsign (tulisan di atas papan), dish (tiang terpisah dari piringan), columns (atap segitiga terputar), bigphone (layar tersembunyi di dalam badan), bintik di pucuk rumput/pakis, "wajah" pada kulit kayu/tunggul, ujung karung runcing, bahaya `bush2` dll yang menggeser tanpa tanah.
+
+## v11 (dunia PS2 berdetail)
+- ps2paint.js: tekstur lukis kecil (rumput, pasir, batu, kulit kayu, papan, daun, daun kelapa, ilalang, jerami, kain, buih), warna vertex (AO palsu), tabung lengkung, geometri bergelombang.
+- ps2assets.js: 28 aset otomatis (palem, pohon, semak, pakis, rumput, bunga, jamur, batu, kayu hanyut, kerang, kepiting, camar, peti, tong, lentera, rambu, pagar, tenda, pondok, tiki, reruntuhan, dermaga, dll).
+- ps2world.js: tanah berkontur berwarna (pulau/rumput/gurun, jalan setapak), buih pantai beranimasi, `W.scatter` dengan instancing, `W.dress('pantai'|'hutan'|'gurun')`.
+- Benda simulasi v10 (api unggun, pondok, panci, karung, kayu) diberi tekstur. `scripts/assets.py` membuat lembar katalog dan pratinjau preset. Kamera tidak lagi menganggap tanah/rumput/buih sebagai penghalang. Video akhir CRF 23 (file lebih kecil).
+
+## v10 (simulasi)
+- engine/motion.js + tools.js: 16 aksi prosedural (chop, pickaxe, hammer, dig, sweep, throw, carry, carrylog, carrysack, push, lift, fish, torch, clap, dance, fall) dengan IK dua-tulang, jongkok dengan kaki terkunci, dan 12 alat di tangan.
+- props_sim.js: campfire berapi + cahaya, stump, plank, pole, logs, leanto (rangka/atap), raft, sack, pot, beach (pulau pasir).
+- Director: HUD `counter`, `bar`, `chart`; `do:{topple}` pohon tumbang; shot tanpa narasi/tanpa tokoh.
+- render.py: potongan render lama otomatis dibuang bila story/words/mesin berubah (sebelumnya bisa memakai potongan basi).
+- 
+
+## v9 (uji video penuh)
+- align.py menulis env.json (selubung suara); lip-sync mengikuti suku kata nyata. Hasil uji: korelasi 0,39 -> 0,56, tanpa selisih waktu.
+- PS2: tekstur rambut tidak lagi dikecilkan (tepi bergerigi hilang), tekstur kulit/baju 512 px.
+- stitch: CRF 20 (file lebih kecil). Contoh `examples/demo-dialog`.
+
+## v8 (gaya PS2 bersih)
+- `style:'ps2'` kini resolusi penuh + antialias: low-poly facet, tekstur kecil halus, warna jenuh, kabut, bayangan blob. Efek kasar dipindah ke `style:'ps2-retro'` (piksel kasar, dither 15-bit, vertex goyang, scanline).
+
+## v6 (wajah hidup)
+- engine/face.js: lip-sync per suku ejaan Indonesia (15 visem Oculus + koartikulasi; memperbaiki visem k/g/h yang sebelumnya tidak bergerak), kedip acak/ganda, ekspresi meluruh antar-segmen, alis naik dan anggukan di kata penting.
+- Tatapan: ke lawan bicara terdekat atau kamera, lirikan, sakadik; kepala menoleh/bergoyang (`act.look`). Pendengar otomatis bereaksi.
+
+## v5
+- Tampilan modern untuk tokoh: PBR penuh, IBL per langit, lampu potret mengikuti kamera, kulit hangat, rambut/bulu mata halus, mata mengilap, bayangan di wajah.
+- Kualitas tekstur otomatis high > mid > low; `fetch_assets.py` default high, unduhan parsial (HTTP Range), `--all` untuk semua 115 tokoh.
+- Kaos polos: tekstur badan tokoh kaos diwarnai satu warna rata (corak, garis, kerah polo dihapus; bayangan lipatan dipertahankan). Otomatis untuk 7 tokoh berkaos; `cast.tee` hex / false.
+- 7 avatar berkaos dibundel (mid); avatar lain lewat fetch_assets.py. Katalog tetap 115.
+- 25 hewan Rocketbox berangka (engine/critter.js, assets/animals): jalan, lari, makan, patuk, kepak, ekor, telinga.

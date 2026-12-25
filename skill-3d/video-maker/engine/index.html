@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>video-maker</title>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/addons/"}}</script>
+<style>
+@font-face{font-family:Silkscreen;font-weight:700;src:url(/assets/fonts/silkscreen-latin-700-normal.woff2)}
+@font-face{font-family:Silkscreen;font-weight:400;src:url(/assets/fonts/silkscreen-latin-400-normal.woff2)}
+@font-face{font-family:PS2P;src:url(/assets/fonts/press-start-2p-latin-400-normal.woff2)}
+html,body{margin:0;background:#000;overflow:hidden}
+#st{position:relative;overflow:hidden;background:#000}
+#st canvas{display:block;width:100%;height:100%}
+#st>div{position:absolute;pointer-events:none}
+#vig{inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(0,0,0,.34) 100%)}
+#flash{inset:0;opacity:0}
+#cap{left:5%;right:5%;top:68%;text-align:center;font-family:Silkscreen,monospace;font-weight:700;line-height:1.28;text-transform:uppercase;letter-spacing:.02em}
+#cap span{display:inline-block;color:#ffe3a0;text-shadow:-.09em -.09em 0 #3a1b06,.09em -.09em 0 #3a1b06,-.09em .09em 0 #3a1b06,.09em .09em 0 #3a1b06,0 .14em 0 #3a1b06,0 -.09em 0 #3a1b06,.09em 0 0 #3a1b06,-.09em 0 0 #3a1b06;transition:none}
+#cap span.on{color:#fff6c9;transform:scale(1.08)}
+#cap span.future{opacity:.8}
+.lab{position:absolute;font-family:Silkscreen,monospace;font-weight:700;color:#10131c;background:#ffe27a;border:.2em solid #10131c;padding:.32em .6em;border-radius:.3em;white-space:nowrap;box-shadow:.25em .25em 0 rgba(0,0,0,.45)}
+.lab::after{content:"";position:absolute;left:50%;bottom:-.75em;margin-left:-.4em;border:.4em solid transparent;border-top:.5em solid #10131c}
+.lab.red{background:#ff5a5a;color:#fff}.lab.blue{background:#6fd0ff}.lab.green{background:#7dff9a}
+.hudt{position:absolute;left:0;right:0;text-align:center;font-family:Silkscreen,monospace;font-weight:700;color:#fff;text-shadow:.07em .07em 0 #000;letter-spacing:.04em}
+.hbar,.hb{height:.32em}.hb{width:70%;margin:.15em auto 0;background:rgba(0,0,0,.55);border:.06em solid #fff;border-radius:.2em;overflow:hidden}.hb i{display:block;height:100%;width:0}.hl{font-size:.55em}.hc{width:78%;display:block;margin:0 auto}.hudt.top{top:9%}.hudt.center{top:42%}.hudt.big{top:30%}
+#frame{inset:5%;border:0;display:none}
+#frame::before,#frame::after,#frame i,#frame b{content:"";position:absolute;width:12%;height:7%;border:.45em solid rgba(255,255,255,.9)}
+#frame::before{left:0;top:0;border-right:0;border-bottom:0}#frame::after{right:0;top:0;border-left:0;border-bottom:0}
+#frame i{left:0;bottom:0;border-right:0;border-top:0}#frame b{right:0;bottom:0;border-left:0;border-top:0}
+</style></head><body>
+<div id="st"><canvas id="cv"></canvas><div id="vig"></div><div id="frame"><i></i><b></b></div><div id="labels" style="inset:0"></div><div id="hud" style="inset:0"></div><div id="cap"></div><div id="flash"></div><div id="scan" style="inset:0;display:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,rgba(0,0,0,0) 1px,rgba(0,0,0,0) 3px)"></div></div>
+<script type="module">
+import { Director } from './director.js';
+const q = new URLSearchParams(location.search); const Wd = +q.get('w') || 720, Ht = Math.round(Wd * 16 / 9);
+const st = document.getElementById('st'); st.style.width = Wd + 'px'; st.style.height = Ht + 'px'; st.style.fontSize = (Wd / 1080 * 16) + 'px';
+document.getElementById('cap').style.fontSize = (Wd * .052) + 'px'; document.getElementById('labels').style.fontSize = (Wd * .038) + 'px'; document.getElementById('hud').style.fontSize = (Wd * .07) + 'px';
+window.api = { ready: false };
+(async () => {
+  await Promise.all([document.fonts.load('700 40px Silkscreen'), document.fonts.load('400 40px Silkscreen'), document.fonts.load('40px PS2P')]);
+  const story = (await import(q.get('story'))).default; const words = await (await fetch(q.get('words'))).json(); let venv = null; try { const r = await fetch(q.get('words').replace(/[^/]*$/, 'env.json')); if (r.ok) venv = await r.json(); } catch (e) {}
+  const ui = { canvas: document.getElementById('cv'), cap: document.getElementById('cap'), flash: document.getElementById('flash'), labels: document.getElementById('labels'), hud: document.getElementById('hud'), frame: document.getElementById('frame') };
+  const D = new Director(ui.canvas, ui, Wd, Ht, story.style); D.voiceEnv = venv; D.load(story, words); await D.buildAll(); if (D.stage.ps2?.scan) document.getElementById('scan').style.display = 'block';
+  window.api = { ready: true, D, seek: (t) => D.seek(t), duration: D.duration, fps: D.fps, shots: D.shots.map((s) => ({ i: s.i, t0: s.t0, t1: s.t1, say: s.say, sfx: s.sfx || [], set: s.set })), check: (i, k) => { const s = D.shots[i]; return D.checkShot(s, k); }, err: null };
+})().catch((e) => { window.api = { ready: false, err: String(e.stack || e) }; console.error(e); });
+</script></body></html>

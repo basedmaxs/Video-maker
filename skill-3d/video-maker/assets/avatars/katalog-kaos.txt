@@ -1,0 +1,9 @@
+# Tokoh berkaos oblong lengan pendek (kaos polos otomatis)
+Male_Adult_09|pria dewasa
+Male_Adult_16|pria dewasa
+Male_Child_02|anak laki-laki
+Female_Adult_08|wanita dewasa
+Female_Adult_17|wanita dewasa
+Female_Party_02|wanita muda (ada pita gelap di ujung kaos)
+Female_Child_01|anak perempuan
+# Tidak dianggap kaos: Male_Adult_01 (polo), Male_Adult_11 (kemeja), Sports_Male_04 (tanktop), Medical_Male_04 (scrub)

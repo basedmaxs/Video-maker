@@ -1,0 +1,26 @@
+# id berkas | nama pendek (cast: { animal: '...' }) | keterangan
+Bird_Chicken_Brown_01|chicken|ayam betina cokelat
+Bird_Chicken_White_01|hen|ayam betina putih
+Bird_Rooster_Brown_01|rooster|ayam jantan
+Bird_Duck_Male_01|duck|bebek jantan
+Bird_Duck_Female_01|duckf|bebek betina
+Bird_Goose_White_01|goose|angsa putih
+Bird_Goose_Grey_01|-|angsa abu-abu
+Bird_Sparrow_01|sparrow (bird)|burung pipit
+Bull_Brown_01|bull|banteng
+Cow_Black_01|cow|sapi hitam-putih
+Cow_Brown_01|-|sapi cokelat
+Camel_OneHump_01|dromedary|unta satu punuk
+Camel_TwoHump_01|camel|unta dua punuk
+Deer_Roe_Tabby_01|deer|rusa
+Dog_Beagle_01|dog|anjing beagle
+Dog_GermanShepard_01|shepherd|anjing gembala
+Donkey_Grey_01|donkey|keledai
+Goat_White_01|goat|kambing putih
+Goat_Brown_01|-|kambing cokelat
+Horse_Brown_01|horse|kuda cokelat
+Horse_LightBrown_01|-|kuda cokelat muda
+Horse_Brown_Saddle_01|saddlehorse|kuda cokelat berpelana
+Horse_LightBrown_Saddle_01|-|kuda cokelat muda berpelana
+Pig_Pink_01|pig|babi
+Sheep_White_01|sheep|domba

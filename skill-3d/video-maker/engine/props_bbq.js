@@ -1,0 +1,140 @@
+// Pemanggang dari drum baja (v14). Satu benda, banyak bagian: W.add('bbq', { part:'body', hc:.78 }, 'badan') dst.
+// Semua bagian memakai kerangka yang sama (asal = tanah di bawah pusat drum, sumbu drum = sumbu x, panjang L, jari-jari R),
+// sehingga bagian-bagian yang ditaruh di posisi yang sama langsung pas. hc = tinggi pusat drum dari tanah.
+// Bagian yang menempel pada tutup (lid, handle, thermo, ventTop) membawa userData.pivot (engsel di belakang): `do:[{id, rot:{axis:'x', to:-75}}]`
+// memutar tutup membuka ke atas. Pada bagian-bagian itu `rot` dipasang ke pivot, bukan ke benda.
+import { THREE, M, bx, cy, grp, mesh, animate } from './pu.js';
+import { canvasTex } from './mat.js';
+
+export const L = .88, R = .285;
+const BLACK = '#565d6b', STEEL = '#8d949e', DARKIN = '#2b2a2a', WOODC = '#a8713a';
+const SEG = 16;
+const sh = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+const hotM = (c, hot) => { const m = new THREE.MeshLambertMaterial({ color: c, flatShading: true, side: THREE.DoubleSide }); if (hot) { m.emissive = new THREE.Color('#c23000'); m.emissiveIntensity = hot; } return m; };
+// setengah silinder sepanjang x. up=true → bagian atas (y>0)
+const half = (up) => new THREE.CylinderGeometry(R, R, L, SEG, 1, true, up ? 0 : Math.PI, Math.PI).rotateZ(Math.PI / 2);
+const cap = (up, sx) => new THREE.CircleGeometry(R, SEG, up ? 0 : Math.PI, Math.PI).rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).translate(sx * L / 2, 0, 0);
+const ring = (x, y = 0) => mesh(new THREE.TorusGeometry(R + .004, .012, 4, SEG * 2).rotateY(Math.PI / 2), M('#15161a'), x, y, 0);
+// titik di permukaan tutup (kerangka engsel: asal = engsel, +z ke depan): sudut psi dari tepi depan (0) lewat puncak (90) ke engsel (180)
+const onLid = (psi, off = 0) => { const a = psi * Math.PI / 180; return [R * Math.sin(a) + off * Math.sin(a), R + R * Math.cos(a) + off * Math.cos(a), Math.sin(a), Math.cos(a)]; };
+
+// tiap bagian dibuat di kerangka drum (pusat drum di y=hc). Bagian tutup: lihat lidWrap.
+function lidWrap(hc, build) { // bangun isi di kerangka engsel: asal = engsel (0, hc, -R); sumbu drum di (0, 0, +R)
+  const g = new THREE.Group(), p = new THREE.Group(); p.position.set(0, hc, -R); g.add(p); build(p); g.userData.pivot = p; return g; }
+
+
+function ftongue(h, rad, c0, c1, c2) { const pts = [[0, 0], [.55, .08], [.62, .28], [.46, .55], [.22, .8], [0, 1]].map(([x, yy]) => new THREE.Vector2(x * rad, yy * h)); const geo = new THREE.LatheGeometry(pts, 7).toNonIndexed(), p = geo.attributes.position, nn = p.count, col = new Float32Array(nn * 3); const A = new THREE.Color(c0), B = new THREE.Color(c1), C = new THREE.Color(c2), q = new THREE.Color();
+  for (let i = 0; i < nn; i++) { const u = Math.min(1, Math.max(0, p.getY(i) / h)); u < .5 ? q.copy(A).lerp(B, u * 2) : q.copy(B).lerp(C, (u - .5) * 2); col[i * 3] = q.r; col[i * 3 + 1] = q.g; col[i * 3 + 2] = q.b; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 2; return m; }
+export const BBQ_PARTS = {
+  drum(o) { const g = new THREE.Group(), hc = o.hc, hot = o.hot || 0, m = hotM(o.color || BLACK, hot);
+    g.add(sh(mesh(new THREE.CylinderGeometry(R, R, L, SEG).rotateZ(Math.PI / 2), m, 0, hc, 0)));
+    g.add(ring(-.26, hc), ring(.26, hc));
+    g.add(sh(mesh(new THREE.CylinderGeometry(.04, .04, .02, 8).rotateZ(Math.PI / 2), M('#6a6f78'), L / 2 + .005, hc + .12, .0)));
+    g.add(sh(mesh(new THREE.CylinderGeometry(.025, .025, .02, 8).rotateZ(Math.PI / 2), M('#6a6f78'), L / 2 + .005, hc - .1, .1)));
+    return g; },
+  body(o) { const g = new THREE.Group(), hc = o.hc, hot = o.hot || 0, m = hotM(o.color || BLACK, hot), inn = hotM(DARKIN, hot * .6);
+    g.add(sh(mesh(half(false), m, 0, hc, 0)));
+    for (const sx of [-1, 1]) g.add(sh(mesh(cap(false, sx), m, 0, hc, 0)));
+    const l = sh(mesh(new THREE.CylinderGeometry(R - .012, R - .012, L - .02, SEG, 1, true, Math.PI, Math.PI).rotateZ(Math.PI / 2), inn, 0, hc + .002, 0)); g.add(l);
+    for (const z of [-R, R]) g.add(sh(mesh(new THREE.BoxGeometry(L, .014, .03), M(STEEL, { flat: true }), 0, hc, z)));
+    g.add(ring(-.26, hc), ring(.26, hc));
+    return g; },
+  lid(o) { const hc = o.hc, hot = o.hot || 0, m = hotM(o.color || BLACK, hot);
+    return lidWrap(hc, (p) => {
+      const c = new THREE.Group(); c.position.set(0, 0, R); p.add(c);
+      c.add(sh(mesh(half(true), m)));
+      for (const sx of [-1, 1]) c.add(sh(mesh(cap(true, sx), m)));
+      c.add(sh(mesh(new THREE.CylinderGeometry(R - .012, R - .012, L - .02, SEG, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), hotM(DARKIN, hot * .6))));
+      for (const z of [-R, R]) c.add(sh(mesh(new THREE.BoxGeometry(L, .014, .03), M(STEEL, { flat: true }), 0, 0, z)));
+      for (const x of [-.26, .26]) c.add(ring(x)); }); },
+  hinge(o) { const g = new THREE.Group(), hc = o.hc;
+    for (const x of [-.27, .27]) { g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc + .035, -R - .004)));
+      g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc - .035, -R - .004)));
+      g.add(sh(mesh(new THREE.CylinderGeometry(.022, .022, .11, 8).rotateZ(Math.PI / 2), M('#59606a', { flat: true }), x, hc, -R - .018))); }
+    return g; },
+  legs(o) { const g = new THREE.Group(), hc = o.hc, top = hc - R + .02, mm = M('#3c4048', { flat: true });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * .34, z = sz * .17, len = top; const l = sh(mesh(new THREE.CylinderGeometry(.026, .026, len, 8), mm, x, top / 2, z)); g.add(l);
+      g.add(sh(mesh(new THREE.BoxGeometry(.09, .018, .09), mm, x, .01, z)));
+      g.add(sh(mesh(new THREE.BoxGeometry(.09, .018, .09), mm, x, top - .01, z))); }
+    for (const sz of [-1, 1]) g.add(sh(mesh(new THREE.CylinderGeometry(.014, .014, .68, 6).rotateZ(Math.PI / 2), mm, 0, .22, sz * .17)));
+    return g; },
+  handle(o) { const hc = o.hc; return lidWrap(hc, (p) => { const [y, z, ny, nz] = onLid(14), wood = M(WOODC, { flat: true });
+    for (const x of [-.14, .14]) p.add(sh(mesh(new THREE.CylinderGeometry(.01, .01, .09, 6).rotateX(Math.PI / 2 - Math.atan2(ny, nz)), M(STEEL, { flat: true }), x, y + ny * .04, z + nz * .04)));
+    p.add(sh(mesh(new THREE.CylinderGeometry(.021, .021, .36, 8).rotateZ(Math.PI / 2), wood, 0, y + ny * .085, z + nz * .085))); }); },
+  ash(o) { const g = new THREE.Group(), hc = o.hc, y0 = hc - R; const mm = M('#575d66', { flat: true });
+    g.add(sh(mesh(new THREE.CylinderGeometry(.1, .085, .15, 10), mm, 0, y0 - .095, 0)));
+    g.add(sh(mesh(new THREE.CylinderGeometry(.115, .115, .012, 10), mm, 0, y0 - .016, 0)));
+    for (const sx of [-1, 1]) g.add(sh(mesh(new THREE.BoxGeometry(.02, .09, .02), mm, sx * .1, y0 - .04, 0)));
+    g.add(sh(mesh(new THREE.CylinderGeometry(.085, .085, .01, 10), M('#8c8a86'), 0, y0 - .03, 0)));
+    return g; },
+  ventBottom(o) { const g = new THREE.Group(), hc = o.hc; const d = sh(mesh(new THREE.CylinderGeometry(.065, .065, .012, 12).rotateZ(Math.PI / 2), M('#6a707a', { flat: true }), -L / 2 - .008, hc - .17, 0));
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; d.add(mesh(new THREE.CylinderGeometry(.016, .016, .016, 8).rotateZ(Math.PI / 2), M('#08090b'), 0, Math.cos(a) * .035, Math.sin(a) * .035)); }
+    g.add(d); g.add(sh(mesh(new THREE.CylinderGeometry(.075, .075, .006, 12).rotateZ(Math.PI / 2), M('#2a2d33'), -L / 2 - .001, hc - .17, 0)));
+    g.add(sh(mesh(new THREE.CylinderGeometry(.01, .01, .03, 6).rotateZ(Math.PI / 2), M('#c9c9c9'), -L / 2 - .02, hc - .17, 0)));
+    animate(g, (t) => { d.rotation.x = Math.sin(t * 1.4) * .9; }); return g; },
+  ventTop(o) { const hc = o.hc; const g = lidWrap(hc, (p) => { const [y, z, ny, nz] = onLid(90, 0), grp_ = new THREE.Group(); grp_.position.set(.3, y + .004, z);
+      const d = sh(mesh(new THREE.CylinderGeometry(.07, .07, .012, 12), M('#6a707a', { flat: true }))); grp_.add(d);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094; d.add(mesh(new THREE.CylinderGeometry(.018, .018, .014, 8), M('#08090b'), Math.cos(a) * .04, 0, Math.sin(a) * .04)); }
+      p.add(sh(mesh(new THREE.CylinderGeometry(.08, .08, .006, 12), M('#2a2d33'), .3, y, z))); p.add(grp_); p.userData.disc = d; });
+    g.userData.update = (t) => { g.userData.pivot.userData.disc.rotation.y = Math.sin(t * 1.4) * .9; }; return g; },
+  grate(o) { const g = new THREE.Group(), hc = o.hc, y = hc - .12, mm = M('#9aa1ab', { flat: true });
+    for (const sx of [-1, 1]) g.add(sh(mesh(new THREE.BoxGeometry(.03, .1, .26), M('#4a4f58', { flat: true }), sx * .36, y - .05, 0)));
+    for (let i = 0; i < 12; i++) g.add(sh(mesh(new THREE.CylinderGeometry(.008, .008, .42, 5).rotateX(Math.PI / 2), mm, -.33 + i * .06, y + .006, 0)));
+    for (const z of [-.2, .2]) g.add(sh(mesh(new THREE.CylinderGeometry(.01, .01, .72, 5).rotateZ(Math.PI / 2), mm, 0, y, z)));
+    return g; },
+  wheels(o) { const g = new THREE.Group(), r = .14, y = r, z = -.22; const mm = M('#2b2d31', { flat: true });
+    g.add(sh(mesh(new THREE.CylinderGeometry(.012, .012, .96, 6).rotateZ(Math.PI / 2), M(STEEL, { flat: true }), 0, y, z)));
+    for (const sx of [-1, 1]) { const w = new THREE.Group(); w.position.set(sx * .45, y, z); w.add(sh(mesh(new THREE.CylinderGeometry(r, r, .06, 14).rotateZ(Math.PI / 2), M('#17181b', { flat: true })))); w.add(sh(mesh(new THREE.CylinderGeometry(.06, .06, .068, 8).rotateZ(Math.PI / 2), M('#b8bec7', { flat: true })))); w.add(mesh(new THREE.CylinderGeometry(.015, .015, .075, 6).rotateZ(Math.PI / 2), mm)); g.add(w); }
+    for (const sx of [-1, 1]) g.add(sh(mesh(new THREE.CylinderGeometry(.03, .03, .06, 8).rotateZ(Math.PI / 2), M('#3c4048'), sx * .37, y, z)));
+    return g; },
+  rack(o) { const g = new THREE.Group(), hc = o.hc, y = hc - .06, z0 = R + .06, w = M(WOODC, { flat: true }); for (let i = 0; i < 4; i++) g.add(sh(mesh(new THREE.BoxGeometry(.74, .022, .1), M(i % 2 ? '#b4803f' : WOODC, { flat: true }), 0, y, z0 + .06 + i * .11)));
+    for (const sx of [-1, 1]) { g.add(sh(mesh(new THREE.BoxGeometry(.03, .03, .56), M('#3c4048', { flat: true }), sx * .3, y - .03, z0 + .22))); g.add(sh(mesh(new THREE.CylinderGeometry(.012, .012, .26, 5).rotateX(.5), M('#3c4048', { flat: true }), sx * .3, y - .13, z0 + .08))); }
+    return g; },
+  thermo(o) { const hc = o.hc, v = o.val ?? .6; return lidWrap(hc, (p) => { const [y, z, ny, nz] = onLid(60), tilt = Math.PI / 2 - 60 * Math.PI / 180, gg = new THREE.Group(); gg.position.set(.0, y, z); gg.rotation.x = tilt; p.add(gg);
+      gg.add(sh(mesh(new THREE.CylinderGeometry(.062, .062, .03, 14), M('#262a30', { flat: true }), 0, .015, 0)));
+      const face = mesh(new THREE.CircleGeometry(.052, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dialTex(), toneMapped: false }), 0, .0312, 0); gg.add(face);
+      const needle = new THREE.Group(); needle.position.y = .033; gg.add(needle); const nd = mesh(new THREE.BoxGeometry(.006, .002, .045), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), 0, 0, -.02); needle.add(nd); p.userData.needle = needle; needle.rotation.y = 2.2 - v * 4.4; }); },
+  grassfire(o) { const g = new THREE.Group(), T = [], sc = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1208', transparent: true, opacity: .75, depthWrite: false })); sc.scale.set(.95, 1, .6); sc.position.y = .03; g.add(sc);
+    for (let i = 0; i < 16; i++) { const a = i * 2.399, r = Math.sqrt(i / 16), f = ftongue(.18 + (i % 4) * .07, .07 + (i % 3) * .015, '#ff3a08', '#ff8a1e', '#ffd25a'); f.position.set(Math.cos(a) * r * .9, .02, Math.sin(a) * r * .55); g.add(f); T.push(f); }
+    const l = new THREE.PointLight('#ff7a30', 5, 5, 1.7); l.position.y = .6; g.add(l);
+    animate(g, (t) => { T.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 11 + i) * .1, 1 + Math.sin(t * 17 + i * 2) * .22 + Math.sin(t * 29 + i) * .08, 1); f.rotation.y = t * 2 + i; }); l.intensity = 4.5 + Math.sin(t * 19) * 1 + Math.sin(t * 7) * .6; }); return g; },
+  coals(o) { const g = new THREE.Group(), hc = o.hc, y = hc - .13, n = 34; const lit = o.lit ?? 1;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(.7, .03, .4), new THREE.MeshLambertMaterial({ color: lit ? '#2a0e08' : '#2f2f31', emissive: lit ? '#c23205' : '#000', emissiveIntensity: lit ? .45 : 0 })); base.position.y = y - .02; g.add(base);
+    for (let i = 0; i < n; i++) { const a = i * 2.399, r = Math.sqrt(i / n); const m = new THREE.MeshLambertMaterial({ color: lit ? '#3b1c12' : '#46464a', flatShading: true, emissive: lit ? '#e04008' : '#000', emissiveIntensity: lit ? .15 + (i % 5) * .08 : 0 });
+      const c = sh(mesh(new THREE.IcosahedronGeometry(.045 + (i % 4) * .008, 0), m, Math.cos(a) * r * .3, y + .02 + (i % 3) * .016, Math.sin(a) * r * .17)); c.rotation.set(i, i * 2, i * 3); c.scale.y = .7; g.add(c); }
+    if (lit) { const l = new THREE.PointLight('#ff7a30', o.light ?? 3, 4, 1.8); l.position.y = y + .3; g.add(l);
+      const T = [], tongue = (h, rad, c0, c1, c2) => { const pts = [[0, 0], [.55, .08], [.62, .28], [.46, .55], [.22, .8], [0, 1]].map(([x, yy]) => new THREE.Vector2(x * rad, yy * h)); const geo = new THREE.LatheGeometry(pts, 7).toNonIndexed(), p = geo.attributes.position, nn = p.count, col = new Float32Array(nn * 3); const A = new THREE.Color(c0), B = new THREE.Color(c1), C = new THREE.Color(c2), q = new THREE.Color();
+        for (let i = 0; i < nn; i++) { const u = Math.min(1, Math.max(0, p.getY(i) / h)); u < .5 ? q.copy(A).lerp(B, u * 2) : q.copy(B).lerp(C, (u - .5) * 2); col[i * 3] = q.r; col[i * 3 + 1] = q.g; col[i * 3 + 2] = q.b; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 2; return m; };
+      for (let i = 0; i < 7; i++) { const f = tongue(.15 + (i % 3) * .06, .06 + (i % 2) * .015, '#ff3a08', '#ff8a1e', '#ffd25a'); f.position.set(-.27 + i * .09, y + .03, ((i * 7) % 5 - 2) * .04); f.userData.ph = i; g.add(f); T.push(f); }
+      animate(g, (t) => { T.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 11 + i) * .08, 1 + Math.sin(t * 17 + i * 2) * .16 + Math.sin(t * 29 + i) * .06, 1); f.rotation.y = t * 2 + i; }); l.intensity = (o.light ?? 3) * (.85 + Math.sin(t * 21) * .1 + Math.sin(t * 9) * .08); }); }
+    return g; },
+};
+function dialTex() { return canvasTex(128, 128, (c) => { c.fillStyle = '#f2efe4'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#222'; c.lineWidth = 3; for (let i = 0; i <= 10; i++) { const a = (-130 + i * 26) * Math.PI / 180; c.beginPath(); c.moveTo(64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50); c.lineTo(64 + Math.sin(a) * 60, 64 - Math.cos(a) * 60); c.stroke(); }
+  c.fillStyle = '#3a7de0'; c.fillRect(20, 96, 25, 7); c.fillStyle = '#35b04a'; c.fillRect(52, 96, 25, 7); c.fillStyle = '#e03a3a'; c.fillRect(84, 96, 25, 7); }); }
+
+export function bbq(o = {}) { const part = o.part || 'body', f = BBQ_PARTS[part]; if (!f) throw new Error('bagian bbq tidak dikenal: ' + part + ' (pilihan: ' + Object.keys(BBQ_PARTS).join(' ') + ')'); return f({ hc: .78, ...o }); }
+
+// steik dan iga
+const meatTex = (kind) => canvasTex(128, 128, (c) => { if (kind === 'steak') { c.fillStyle = '#b03a34'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e8c9b0'; c.fillRect(0, 0, 128, 8); c.fillRect(0, 120, 128, 8); c.strokeStyle = '#4a1a12'; c.lineWidth = 5; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-10, 20 + i * 30); c.lineTo(140, 50 + i * 30 - 40); c.stroke(); }
+  } else { c.fillStyle = '#c1633c'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e9d3b6'; for (let i = 0; i < 5; i++) c.fillRect(0, 12 + i * 24, 128, 7); c.strokeStyle = '#6a2c14'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(i * 24 + 6, 0); c.lineTo(i * 24 + 6, 128); c.stroke(); } } });
+export function steak(o = {}) { const g = new THREE.Group(), seared = o.seared ?? false; const m = new THREE.MeshLambertMaterial({ map: meatTex('steak'), color: seared ? '#3a2a24' : '#ffffff', flatShading: true });
+  const geo = new THREE.CylinderGeometry(.13, .13, .04, 10); geo.scale(1.25, 1, .85); const b = sh(new THREE.Mesh(geo, m)); b.position.y = .02; g.add(b);
+  const bone = sh(new THREE.Mesh(new THREE.BoxGeometry(.05, .03, .07), M('#efe6d2', { flat: true }))); bone.position.set(.12, .03, .04); g.add(bone); g.userData.height = .045; return g; }
+export function ribs(o = {}) { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ map: meatTex('ribs'), flatShading: true, color: o.tone === 'burnt' ? '#4a2c20' : o.tone === 'raw' ? '#ff9aa8' : '#ffffff' }); const b = sh(new THREE.Mesh(new THREE.BoxGeometry(.5, .055, .22), m)); b.position.y = .028; g.add(b);
+  for (let i = 0; i < 6; i++) { const e = sh(new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .06), M('#efe6d2', { flat: true }))); e.position.set(-.22 + i * .088, .03, .13); g.add(e); } return g; }
+
+// jam suhu besar untuk penjelasan (muka .6 m), jarum bergerak: o.from..o.to (0..1) lalu ayun kecil
+export function dial(o = {}) { const g = new THREE.Group(), r = .3; g.add(sh(mesh(new THREE.CylinderGeometry(r + .03, r + .03, .06, 20).rotateX(Math.PI / 2), M('#2d3138', { flat: true }), 0, r + .05, 0)));
+  const face = mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ map: dialTex(), toneMapped: false }), 0, r + .05, .032); g.add(face);
+  const needle = new THREE.Group(); needle.position.set(0, r + .05, .04); g.add(needle); needle.add(mesh(new THREE.BoxGeometry(.018, r * .85, .008), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), 0, r * .4, 0)); needle.add(mesh(new THREE.CylinderGeometry(.03, .03, .012, 8).rotateX(Math.PI / 2), M('#222')));
+  const a = o.from ?? .2, b = o.to ?? .8, rate = o.rate ?? .6; animate(g, (t) => { const k = o.sweep === false ? 1 : (.5 - .5 * Math.cos(t * rate)); needle.rotation.z = -(((-130 + (a + (b - a) * k) * 260) * Math.PI) / 180) + Math.sin(t * 9) * .02; }); return g; }
+// kumparan logam (bimetal) yang memuntir mengikuti suhu: o.turns
+export function coil(o = {}) { const g = new THREE.Group(), n = o.turns ?? 4, pts = []; for (let i = 0; i <= 80; i++) { const k = i / 80, a = k * n * Math.PI * 2, r = .03 + k * .17; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .012, 5, false), spiral = sh(new THREE.Mesh(geo, M('#c4cad3', { flat: true }))); spiral.position.y = .2; g.add(spiral);
+  g.add(sh(mesh(new THREE.CylinderGeometry(.012, .012, .26, 6), M('#6a707a'), 0, .13, 0)));
+  const arrow = new THREE.Group(); arrow.position.y = .2; const pin = mesh(new THREE.BoxGeometry(.2, .01, .012), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), .12, 0, 0); arrow.add(pin); g.add(arrow);
+  animate(g, (t) => { const k = (.5 - .5 * Math.cos(t * .7)); spiral.rotation.y = k * .9; arrow.rotation.y = -k * .9; }); return g; }
+
+export const BBQ = { bbq, steak, ribs, dial, coil };
