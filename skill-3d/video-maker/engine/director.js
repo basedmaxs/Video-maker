@@ -9,6 +9,24 @@ import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
 
+// gaya farming: SEMUA pergantian gambar jatuh pada satu kisi tetap (tiap `tiap` ketukan); animasi muncul & efek suara pada ketukan
+function kunciKisi(shots, f) {
+  const G = f.tiap * f.T;
+  for (let i = 1; i < shots.length; i++) {
+    const o = shots[i], pv = shots[i - 1], akhir = pv.words.length ? pv.words[pv.words.length - 1].e : -1, mulai = o.words.length ? o.words[0].s : o.t0;
+    const k = Math.floor((o.t0 - f.off) / G), biaya = (c) => Math.max(0, akhir - c) + Math.max(0, c - mulai) + .01 * Math.abs(c - o.t0);
+    const calon = [k, k + 1].map((n) => f.off + n * G).filter((c) => c >= pv.t0 + G - 1e-6);
+    o.t0 = calon.length ? calon.sort((a, b) => biaya(a) - biaya(b))[0] : f.off + Math.ceil((pv.t0 + G - f.off) / G - 1e-6) * G;
+  }
+  shots.forEach((o, i) => {
+    const t1 = shots[i + 1] ? shots[i + 1].t0 : o.t1;
+    const keKetukan = (at) => Math.max(0, Math.min(f.off + Math.round((o.t0 + at - f.off) / f.T) * f.T - o.t0, t1 - o.t0 - f.T));
+    const geser = (e) => (e && typeof e === 'object' && e.at ? { ...e, at: keKetukan(e.at) } : e);
+    if (o.do) o.do = o.do.map(geser);
+    if (o.sfx) o.sfx = o.sfx.map(geser);
+  });
+}
+
 export class Director {
   constructor(canvas, ui, W, H, style) { this.stage = new Stage(canvas, W, H, style); this.ui = ui; this.W = W; this.H = H; this.worlds = new Map(); this.fx = new FX(this.stage); this.cur = null; this.curWorld = null; }
   // ---- timeline dari kata-kata bertanda waktu
@@ -33,7 +51,8 @@ export class Director {
       : gaya === 'kencang' ? { punch: .07, bob: .012, minEvery: 0, azK: 1, fillK: 1, decay: 6.5, weak: 1, strong: 1.7 }
       : { punch: .025, bob: .002, minEvery: 8, azK: .55, fillK: .45, decay: 3.5, weak: 0, strong: 1 };
     this.beat = B ? { ...P, bpm: B.bpm, T: 60 / B.bpm, off: B.off || 0, punch: B.punch ?? P.punch, bar: B.bar ?? 4, bob: B.bob ?? P.bob } : null;
-    if (this.beat && B.snap !== false) for (let i = 1; i < shots.length; i++) { // potongan jatuh tepat di ketukan, tapi tidak memotong kata
+    if (this.farm) kunciKisi(shots, this.farm);
+    else if (this.beat && B.snap !== false) for (let i = 1; i < shots.length; i++) { // potongan jatuh tepat di ketukan, tapi tidak memotong kata
       const o = shots[i], pv = shots[i - 1], T = this.beat.T, lo = (pv.words.length ? pv.words[pv.words.length - 1].e + .03 : pv.t0 + .5), hi = (o.words.length ? o.words[0].s + .06 : o.t0 + .3);
       if (!o.toks.length) continue; const k = Math.round((o.t0 - this.beat.off) / T); let best = null;
       for (const kk of [k, k - 1, k + 1, k - 2]) { const tb = this.beat.off + kk * T; if (tb >= lo && tb <= hi && tb >= pv.t0 + .5 && (best === null || Math.abs(tb - o.t0) < Math.abs(best - o.t0))) best = tb; }
@@ -114,7 +133,7 @@ export class Director {
       if (op.arc && l >= 0) { const A = op.arc, d = A.dur || 1, x = clamp(l / d), f = A.from || [b.p.x, b.p.y, b.p.z]; o.position.set(lerp(f[0], A.to[0], x), lerp(f[1], A.to[1], x) + 4 * (A.h ?? 1) * x * (1 - x), lerp(f[2], A.to[2], x)); if (A.tumble) o.rotation.x = b.r.x + l * A.tumble; if (A.spinY) o.rotation.y = b.r.y + l * A.spinY; }
       if (op.spin) o.rotation.y = b.r.y + rad(op.spin) * Math.max(0, l); if (op.spinX) o.rotation.x = b.r.x + rad(op.spinX) * Math.max(0, l); if (op.spinZ) o.rotation.z = b.r.z + rad(op.spinZ) * Math.max(0, l);
       if (op.bob) o.position.y = b.p.y + Math.sin(l * (op.rate || 3)) * op.bob; if (op.scaleTo) { const k = smooth(clamp(l / (op.dur || dur))); o.scale.copy(b.s).multiplyScalar(lerp(1, op.scaleTo, k)); }
-      if (op.fall) { const g = 9.8 * Math.max(0, l) ** 2 / 2; o.position.y = Math.max(op.floor ?? 0, b.p.y - g); if (op.tumble) o.rotation.x = b.r.x + l * op.tumble; }
+      if (op.fall && l >= 0) { const floor = op.floor ?? 0, tDarat = Math.max(.25, Math.sqrt(2 * Math.max(0, b.p.y - floor) / 9.8)); o.position.y = Math.max(floor, b.p.y - 9.8 * l * l / 2); if (op.tumble) o.rotation.x = b.r.x + Math.min(l, tDarat) * op.tumble; } // tidak bergerak sebelum `at`, berhenti berguling setelah mendarat
       if (op.rock) o.rotation.z = b.r.z + Math.sin(l * 8) * rad(op.rock); if (op.shakeObj) { o.position.x = b.p.x + Math.sin(l * 60) * op.shakeObj; }
       if (op.vis === true) o.visible = l >= 0;
     }

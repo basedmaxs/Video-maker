@@ -1,13 +1,13 @@
-// Kamera "farming" (bawaan): fokus ke benda, gerak baru tiap 2 ketukan, meluncur cepat saat ganti, denyut zoom tiap ketukan.
+// Kamera "farming" (bawaan): fokus ke benda, potong tepat tiap 2 ketukan pada kisi tetap, gerak tiap potongan sama.
 // Tokoh disembunyikan (cam.orang = true menampilkannya); alat kerja tetap bergerak sendiri di dekat benda.
 // cam.benda: ['tutup','engsel', {on:'vb', el:5}] memilih sasaran; tanpa itu dipakai kata narasi, cam.on, dan benda di `do`.
 import { THREE } from './mat.js';
 import { subjectInfo } from './camera.js';
 import { makeTool } from './tools.js';
 import { rencana } from './narrator.js';
-import { clamp, lerp, smooth, rad, noise1 } from './util.js';
+import { clamp, lerp, rad, noise1 } from './util.js';
 
-const WHIP = .2, MIN = 1.0, FOV = 50;
+const MIN = 1.0, FOV = 50;
 const orang = (w, id) => w.people.has(id);
 const keluar = (x) => 1 - (1 - clamp(x)) ** 3;
 const ALAT = { grind: 'grinder', weld: 'welder', hammer: 'hammer', carrytray: 'tray' };
@@ -24,22 +24,24 @@ export function rencanaFarm(story, w, sh, bt) {
   let daftar = (cs.benda || []).map(obj).filter(sah);
   if (!daftar.length) daftar = [...new Set([sh.on, ...events.map((e) => e.on), ...(sh.do || []).map((d) => d.id)])].filter((id) => id && ada(id)).map(obj);
   if (!daftar.length) return { segs: [], alat };
-  // batas potongan: kisi ketukan, digeser ke saat nama benda disebut
-  const snap = (t) => bt.off + Math.round((t - bt.off) / T) * T;
-  const ev = cs.benda ? [] : events.map((e) => ({ ...e, t: Math.max(sh.t0, snap(e.t)) }));
-  const batas = [sh.t0];
-  const cocok = (t) => t > sh.t0 + .5 && t < sh.t1 - .45 && batas.every((b) => Math.abs(b - t) >= 1.4 * T);
-  ev.forEach((e) => { if (cocok(e.t)) batas.push(e.t); });
-  for (let t = bt.off + Math.ceil((sh.t0 + .5 - bt.off) / T) * T; t < sh.t1; t += tiap * T) if (cocok(t)) batas.push(t);
-  batas.sort((a, b) => a - b);
+  // kisi tetap: potongan hanya tiap `tiap` ketukan, dihitung dari nol lagu (bukan dari awal shot)
+  const G = tiap * T, batas = [sh.t0];
+  for (let n = Math.round((sh.t0 - bt.off) / G) + 1; bt.off + n * G < sh.t1 - G * .5; n++) batas.push(bt.off + n * G);
   const segs = batas.map((t, i) => {
-    let e; if (cs.benda) e = daftar[i % daftar.length]; else { for (const x of ev) if (x.t <= t + .05) e = x; e = e || daftar[i % daftar.length]; }
-    return { ...e, t, t1: batas[i + 1] ?? sh.t1, gerak: e.gerak ?? (sh.i * 2 + i) % 5 };
+    let e;
+    if (cs.benda) e = daftar[batas.length >= daftar.length ? Math.floor(i * daftar.length / batas.length) : i];
+    else { for (const x of events) if (x.t <= t + G * .6) e = x; e = e || daftar[i % daftar.length]; }
+    return { ...e, t, t1: batas[i + 1] ?? sh.t1, sudut: ((Math.round((t - bt.off) / G) % 3) + 3) % 3 };
   });
   // induk = benda terbesar: dipakai untuk memilih sisi & tinggi pandang tiap bagian
   let induk = null, besar = 0;
   for (const id of new Set([...daftar.map((d) => d.on), sh.on])) { if (!id || id === 'alat' || !ada(id)) continue; const d = subjectInfo(w, id).dims?.length() || 0; if (d > besar) { besar = d; induk = id; } }
-  return { segs, alat, induk };
+  // sisi & tinggi pandang dihitung sekali dari keadaan dasar: benda yang bergerak di tengah potongan tidak membuat kamera meloncat di luar ketukan
+  if (induk) { const p = subjectInfo(w, induk).c; for (const s of segs) { if (s.on === induk || s.on === 'alat') continue; const c = subjectInfo(w, s.on, s.part).c, dx = c.x - p.x, dz = c.z - p.z, h = Math.hypot(dx, dz); if (h > .18 && h < 1.6) s.sisi = Math.atan2(dx, dz) * 180 / Math.PI; s.rendah = c.y < p.y - .2; s.tinggi = c.y > p.y + .2; } }
+  // ukuran (penentu jarak) dan bentuk diambil dari keadaan dasar: benda yang muncul membesar atau berputar tidak membuat kamera maju-mundur sendiri
+  for (const s of segs) { if (s.on === 'alat') continue; const info = subjectInfo(w, s.on, s.part), d = info.dims; s.diag = d ? d.length() : .9; s.memanjang = !!d && d.x > d.z * 1.25; s.diam = (sh.do || []).some((o) => o.id === s.on && o.pop != null) ? info.c.clone() : null; }
+  const bid = induk ? subjectInfo(w, induk).dims?.length() || 0 : 0;
+  return { segs, alat, induk, bid };
 }
 
 // alat tanpa tangan: menyentuh sasaran, palu memukul tepat di ketukan
@@ -67,30 +69,25 @@ export function gerakAlat(w, plan, sh, t, bt, az) {
 
 function pose(w, plan, s, t, cs, aspect, alatObj) {
   const tool = s.on === 'alat' && alatObj;
-  const info = subjectInfo(w, tool ? alatObj : s.on, s.part), c = info.c.clone(), diag = info.dims ? info.dims.length() : .9;
-  const x = clamp((t - s.t) / Math.max(.3, s.t1 - s.t)), e = smooth(x);
-  let az = s.az ?? cs.az ?? 30, el = 16, k = 1, geser = 0;
-  if (plan.induk && s.on !== plan.induk && !tool && s.az == null) { // lihat dari sisi tempat bagian itu menonjol
-    const p = subjectInfo(w, plan.induk).c, dx = c.x - p.x, dz = c.z - p.z;
-    if (Math.hypot(dx, dz) > .18 && Math.hypot(dx, dz) < 1.6) az = Math.atan2(dx, dz) * 180 / Math.PI;
+  const info = subjectInfo(w, tool ? alatObj : s.on, s.part), c = (s.diam || info.c).clone(), diag = s.diag ?? (info.dims ? info.dims.length() : .9);
+  const x = clamp((t - s.t) / Math.max(.3, s.t1 - s.t));
+  let az = s.az ?? s.sisi ?? cs.az ?? 30, el = 16; // sisi = tempat bagian itu menonjol dari induknya
+  const rendah = !!s.rendah, tinggi = !!s.tinggi;
+  // tiga sudut bergiliran; setiap potongan bergerak SAMA: hentakan zoom .2 dtk lalu maju pelan
+  const lebarSudut = s.az == null ? 1 : .5;
+  az += [-28, 6, 32][s.sudut] * lebarSudut; el = [16, 32, 9][s.sudut];
+  const k = [1, .84, 1.08][s.sudut] * lerp(1.14, 1, keluar((t - s.t) / .2)) * lerp(1, .95, x);
+  if (s.az == null && s.memanjang) { // benda memanjang jangan dilihat lurus dari ujungnya: hasilnya cuma lingkaran polos
+    const q = Math.sin(rad(az)), r = Math.cos(rad(az)), sq = q >= 0 ? 1 : -1;
+    if (Math.abs(q) > .93) az = sq * (r >= 0 ? 60 : 120);
   }
-  let rendah = false, tinggi = false;
-  if (plan.induk && s.on !== plan.induk && !tool) { const p = subjectInfo(w, plan.induk).c; rendah = c.y < p.y - .2; tinggi = c.y > p.y + .2; }
-  switch (s.gerak % 5) {
-    case 0: k = lerp(1.9, 1, keluar((t - s.t) / .35)) * lerp(1, .9, x); az += 8; el = 16; break;            // tusukan
-    case 1: az += lerp(-34, 30, e); el = 14; k = lerp(1.15, .95, e); break;                                 // memutar
-    case 2: az += lerp(18, -8, e); el = lerp(52, 44, e); k = lerp(1.12, .95, e); break;                     // dari atas
-    case 3: az += -16; el = 20; k = lerp(.86, .78, x); geser = lerp(-.12, .12, e) * Math.min(1, diag); break; // makro geser
-    default: az += lerp(34, 16, e); el = lerp(3, 15, e); k = lerp(1.2, .95, e);                              // dari bawah
-  }
+  az += lerp(-3, 3, x); // geser pelan ditambahkan SETELAH aturan di atas, supaya tidak meloncat di tengah potongan
   if (rendah) el = clamp(el, 2, 12); if (tinggi) el = clamp(el, 24, 58);
   if (s.el != null) el = s.el;
   const lebar = 2 * Math.tan(rad(FOV) / 2) * aspect;
-  const bid = plan.induk ? subjectInfo(w, plan.induk).dims?.length() || 0 : 0; // jangan menempel ke dinding benda induk
-  const bawah = Math.max(1.3, Math.min(2, bid * 1.55));
+  const bawah = Math.max(1.3, Math.min(2, (plan.bid || 0) * 1.55)); // jangan menempel ke dinding benda induk
   const d = s.jarak ? s.jarak * k : Math.max(bawah * .9, clamp(diag / ((s.fill || .85) * lebar), bawah, 4.6) * k);
   const a = rad(az), l = rad(el), target = c; target.y = Math.max(target.y, .15);
-  const kanan = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); target.addScaledVector(kanan, geser);
   const pos = target.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(l), Math.sin(l), Math.cos(a) * Math.cos(l)).multiplyScalar(d));
   pos.y = Math.max(pos.y, .38);
   return { pos, target, az };
@@ -100,15 +97,10 @@ export function bingkaiFarm(cam, w, plan, sh, t, aspect, bt) {
   const cs = sh.cam || {}, segs = plan.segs; let i = 0; while (i < segs.length - 1 && t >= segs[i + 1].t) i++;
   const s = segs[i];
   const alatObj = gerakAlat(w, plan, sh, t, bt, s.az ?? cs.az ?? 30);
-  const cur = pose(w, plan, s, t, cs, aspect, alatObj);
-  const x = (t - s.t) / WHIP; let swish = 0;
-  if (i > 0 && x < 1) { const prev = pose(w, plan, segs[i - 1], s.t, cs, aspect, alatObj), m = keluar(x); cur.pos.lerpVectors(prev.pos, cur.pos, m); cur.target.lerpVectors(prev.target, cur.target, m); swish = Math.sin(Math.PI * clamp(x)) * 7; }
-  const ph = (((t - bt.off) / bt.T) % 1 + 1) % 1, kuat = ((Math.floor((t - bt.off) / bt.T) % 4) + 4) % 4 === 0 ? 1 : .6;
-  const { pos, target } = cur; const g = .006;
-  pos.x += noise1(t * 1.3, 1) * g; pos.y += noise1(t * 1.7, 2) * g; target.x += noise1(t * 1.5, 4) * g;
-  cam.fov = FOV * (1 - .06 * kuat * Math.exp(-ph * 6)) + swish; cam.aspect = aspect;
+  const { pos, target } = pose(w, plan, s, t, cs, aspect, alatObj), g = .004;
+  pos.x += noise1(t * 1.3, 1) * g; pos.y += noise1(t * 1.7, 2) * g;
+  cam.fov = FOV; cam.aspect = aspect;
   cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(target);
-  const roll = [0, 2.5, -2, 0, -3][s.gerak % 5] * (1 - .5 * clamp((t - s.t) / 1.2)); if (roll) cam.rotateZ(rad(roll));
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   // lampu pengisi dari arah kamera supaya detail benda gelap tetap terbaca
   if (!w._lampu) { w._lampu = new THREE.DirectionalLight('#fff2dc', 1.5); w.group.add(w._lampu, w._lampu.target); }

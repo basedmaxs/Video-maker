@@ -1,5 +1,12 @@
 # Perubahan
 
+## v18 (beat kamera teratur)
+- Potongan kamera memakai satu kisi tetap tiap `beat.tiap` ketukan; awal shot, `do.at`, dan `sfx.at` ikut dikunci ke ketukan.
+- Gerak tiap potongan seragam; whip, roll, dan denyut zoom dibuang.
+- Perbaikan loncatan kamera di luar ketukan (benda muncul membesar, ambang sudut, sasaran berpindah).
+- Perbaikan `do.fall`: benda tidak lagi berguling sebelum waktunya dan berhenti setelah mendarat.
+- Benda memanjang tidak lagi dilihat lurus dari ujungnya.
+
 ## v17 (kamera farming ke benda)
 - Gaya bawaan baru `farming` (`engine/farming.js`): fokus benda, potong/meluncur di ketukan, denyut zoom, tokoh disembunyikan, alat bergerak sendiri, lampu pengisi dari arah kamera.
 - `cam.benda`, `cam.orang`, `cam.farm:false`, `beat.tiap`.
