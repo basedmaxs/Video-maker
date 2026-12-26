@@ -1,5 +1,9 @@
 # Perubahan
 
+## v23 (caption pendek)
+- Teks kata: satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan; jarak antarkata direnggangkan.
+- Demo pemanggang: judul peringatan di layar dipendekkan.
+
 ## v22 (alat di tangan tokoh, bug kedipan)
 - `engine/fisika_tangan.js`: kapak, palu, beliung, sekop, sapu, gerinda, dan las di tangan tokoh bergerak dengan fisika, dengan serpihan/percikan dan suara.
 - Sekop diberi bibir samping supaya terbaca sebagai sekop dari samping.

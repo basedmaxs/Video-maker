@@ -12,6 +12,21 @@ import { sfxAksi } from './fisika_tangan.js';
 import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
+// teks kata: satu baris, paling banyak 3 kata sekali tampil (v23)
+const KATA_MAKS = 3, HURUF_MAKS = 19;
+function potongTeks(toks) { // -> [{a, b}] (indeks kata a..b-1); tidak melewati tanda baca, panjang potongan diratakan
+  const out = [];
+  for (let a = 0, i = 0; i < toks.length; i++) {
+    if (i < toks.length - 1 && !/[.,!?:;]$/.test(toks[i])) continue;
+    const n = i + 1 - a, best = [0], cut = [];
+    for (let j = 1; j <= n; j++) { best[j] = Infinity; for (let k = Math.max(0, j - KATA_MAKS); k < j; k++) {
+      const len = toks.slice(a + k, a + j).join(' ').length; if (j - k > 1 && len > HURUF_MAKS) continue;
+      const c = best[k] + 1000 + (HURUF_MAKS - Math.min(len, HURUF_MAKS)) ** 2; if (c < best[j]) { best[j] = c; cut[j] = k; } } }
+    const g = []; for (let j = n; j > 0; j = cut[j]) g.unshift({ a: a + cut[j], b: a + j });
+    out.push(...g); a = i + 1;
+  }
+  return out;
+}
 
 // gaya farming: SEMUA pergantian gambar jatuh pada satu kisi tetap (tiap `tiap` ketukan); animasi muncul & efek suara pada ketukan
 function kunciKisi(shots, f) {
@@ -104,6 +119,9 @@ export class Director {
     const text = sh.cap != null ? sh.cap : (sh.say || ''); const toks = norm(text);
     sh._capEls = toks.map((tk, k) => { const s = document.createElement('span'); s.textContent = tk.toUpperCase(); this.ui.cap.appendChild(s); this.ui.cap.appendChild(document.createTextNode(' ')); return s; });
     this.ui.cap.style.display = text && sh.cap !== '' ? 'block' : 'none';
+    const pas = sh.words.length === toks.length; // `cap` buatan sendiri: waktu dibagi rata
+    sh._potong = potongTeks(toks).map((g) => ({ ...g, t: pas ? sh.words[g.a].s - .02 : sh.t0 + (sh.t1 - sh.t0) * g.a / toks.length }));
+    sh._potong.forEach((g) => { const len = toks.slice(g.a, g.b).join(' ').length; if (len > HURUF_MAKS) for (let k = g.a; k < g.b; k++) sh._capEls[k].style.fontSize = (HURUF_MAKS / len) + 'em'; });
   }
 
   // teks angka / batang / grafik di layar (penjelas narasi)
@@ -201,7 +219,9 @@ export class Director {
   }
   overlay(sh, t, lt, dur, cam) {
     const { cap, flash, labels, hud, frame } = this.ui; const H = this.H;
-    // teks: kata aktif menyala
+    // teks: hanya potongan yang sedang diucapkan; kata aktif menyala
+    let g = sh._potong[0]; for (const x of sh._potong) if (t >= x.t) g = x;
+    sh._capEls.forEach((el, k) => { el.style.display = g && k >= g.a && k < g.b ? '' : 'none'; });
     sh._capEls.forEach((el, k) => { const w = sh.words[k]; const on = w && t >= w.s - .02 && t < w.e + .1; const past = w && t >= w.e + .1; el.className = on ? 'on' : (past || !w ? 'past' : 'future'); });
     // kilat/pudar
     let f = 0; const inn = sh.in; if (inn === 'flash') f = Math.max(f, 1 - clamp(lt / .28)); if (inn === 'fade') f = Math.max(f, 1 - clamp(lt / .5));

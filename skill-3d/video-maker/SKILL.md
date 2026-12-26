@@ -45,6 +45,10 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 
 `engine/fisika_tangan.js` menggerakkan aksi `chop` `hammer` `pickaxe` (ayunan: angkat dengan pegas, jatuh dipercepat, memantul), `dig` `sweep` (pegas mengejar pose), `grind` `weld` (getaran dan hentakan balik), lengkap dengan serpihan, tanah, dan percikan yang memantul di tanah. Otomatis lewat `act: { id: { clip: 'hammer' } }`; suaranya masuk `alat_sfx` hanya bila tokohnya terlihat di shot.
 
+## Teks kata (v23)
+
+Satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan (kata aktif menyala). Dipotong otomatis di tanda baca dan bila lebih dari 19 huruf. Tidak perlu diatur di `story.js`. Teks layar `hud` juga dibuat pendek (paling banyak 3 kata).
+
 ## Kamera farming (opsional: `beat.style: 'farming'`)
 - Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).
 - **Satu kisi ketukan untuk seluruh video**: potongan hanya tiap 2 ketukan (`beat.tiap`, naikkan ke 4 bila terasa terlalu cepat), dihitung dari awal lagu. Awal shot digeser ke titik kisi yang paling sedikit memotong ucapan; `do.at` dan `sfx.at` dibulatkan ke ketukan.
