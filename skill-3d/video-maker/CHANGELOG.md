@@ -1,5 +1,10 @@
 # Perubahan
 
+## v20 (alat dengan fisika asli)
+- `engine/fisika.js`: palu, gerinda, las, dan bor (baru) digerakkan simulasi fisika deterministik; `cam.alat.tugas` mengatur titik kerja per shot.
+- Efek suara alat disintesis sendiri dan tepat pada tumbukan/sentuhan (tanpa lisensi/kredit).
+- Sabuk badan dan tutup drum jadi setengah lingkaran (sebelumnya melayang sebagai lingkaran penuh saat tutup dibuka).
+
 ## v19 (kamera halus, tanpa beat)
 - Gaya bawaan baru `halus` (`engine/halus.js`): kamera meluncur ke benda mengikuti narasi, tidak mengikuti musik; potong hanya saat pindah tempat.
 - `farming` tetap ada sebagai pilihan.

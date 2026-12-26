@@ -14,7 +14,8 @@ const hotM = (c, hot) => { const m = new THREE.MeshLambertMaterial({ color: c, f
 // setengah silinder sepanjang x. up=true → bagian atas (y>0)
 const half = (up) => new THREE.CylinderGeometry(R, R, L, SEG, 1, true, up ? 0 : Math.PI, Math.PI).rotateZ(Math.PI / 2);
 const cap = (up, sx) => new THREE.CircleGeometry(R, SEG, up ? 0 : Math.PI, Math.PI).rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).translate(sx * L / 2, 0, 0);
-const ring = (x, y = 0) => mesh(new THREE.TorusGeometry(R + .004, .012, 4, SEG * 2).rotateY(Math.PI / 2), M('#15161a'), x, y, 0);
+// sabuk drum: penuh untuk drum utuh, setengah (up=true atas, false bawah) untuk badan dan tutup yang terbelah
+const ring = (x, y = 0, up) => { const geo = new THREE.TorusGeometry(R + .004, .012, 4, up == null ? SEG * 2 : SEG, up == null ? Math.PI * 2 : Math.PI); if (up === false) geo.rotateZ(Math.PI); return mesh(geo.rotateY(Math.PI / 2), M('#15161a'), x, y, 0); };
 // titik di permukaan tutup (kerangka engsel: asal = engsel, +z ke depan): sudut psi dari tepi depan (0) lewat puncak (90) ke engsel (180)
 const onLid = (psi, off = 0) => { const a = psi * Math.PI / 180; return [R * Math.sin(a) + off * Math.sin(a), R + R * Math.cos(a) + off * Math.cos(a), Math.sin(a), Math.cos(a)]; };
 
@@ -38,7 +39,7 @@ export const BBQ_PARTS = {
     for (const sx of [-1, 1]) g.add(sh(mesh(cap(false, sx), m, 0, hc, 0)));
     const l = sh(mesh(new THREE.CylinderGeometry(R - .012, R - .012, L - .02, SEG, 1, true, Math.PI, Math.PI).rotateZ(Math.PI / 2), inn, 0, hc + .002, 0)); g.add(l);
     for (const z of [-R, R]) g.add(sh(mesh(new THREE.BoxGeometry(L, .014, .03), M(STEEL, { flat: true }), 0, hc, z)));
-    g.add(ring(-.26, hc), ring(.26, hc));
+    g.add(ring(-.26, hc, false), ring(.26, hc, false));
     return g; },
   lid(o) { const hc = o.hc, hot = o.hot || 0, m = hotM(o.color || BLACK, hot);
     return lidWrap(hc, (p) => {
@@ -47,7 +48,7 @@ export const BBQ_PARTS = {
       for (const sx of [-1, 1]) c.add(sh(mesh(cap(true, sx), m)));
       c.add(sh(mesh(new THREE.CylinderGeometry(R - .012, R - .012, L - .02, SEG, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), hotM(DARKIN, hot * .6))));
       for (const z of [-R, R]) c.add(sh(mesh(new THREE.BoxGeometry(L, .014, .03), M(STEEL, { flat: true }), 0, 0, z)));
-      for (const x of [-.26, .26]) c.add(ring(x)); }); },
+      for (const x of [-.26, .26]) c.add(ring(x, 0, true)); }); },
   hinge(o) { const g = new THREE.Group(), hc = o.hc;
     for (const x of [-.27, .27]) { g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc + .035, -R - .004)));
       g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc - .035, -R - .004)));

@@ -29,7 +29,16 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 - Gaya bawaan video bernarasi (tanpa dialog). **Tidak mengikuti musik**: tanpa potongan beat, hentakan, atau denyut zoom (pengguna menolak semua gaya beat).
 - Satu gerakan menerus yang meluncur ke benda saat namanya disebut; luncuran makin lama bila jaraknya jauh. Potong hanya bila adegan pindah tempat.
 - Sasaran per shot bisa dipilih lewat `cam.benda` (`{on, az, el, jarak, off}`); sudut yang ditulis sendiri tidak dibatasi. Tokoh tersembunyi kecuali `cam.orang`.
-- `story.beat.bpm` hanya untuk musik dan ayunan alat. Setelah mengganti gaya kamera, jalankan ulang `timeline` lalu `audio.py`.
+- `story.beat.bpm` hanya untuk musik (alat bergerak menurut fisikanya sendiri, lihat bagian alat). Setelah mengganti gaya kamera, jalankan ulang `timeline` lalu `audio.py`.
+
+## Alat dengan fisika (v20): palu, gerinda, las, bor
+
+`engine/fisika.js` menyimulasikan alat tanpa tangan (gravitasi, torsi tangan, pegas-redam, tumbukan, pantulan, percikan balistik yang memantul di tanah). Palu memukul paku sampai masuk, gerinda membuat alur potong, las membuat manik yang mendingin dan elektrodanya habis, bor membuat lubang dan serpihan. Suaranya dibuat dari waktu simulasi (`timeline.json` > `alat_sfx`), jadi **selalu jalankan `timeline` lalu `audio.py` setelah mengubah alat atau waktu shot**.
+
+- Atur titik kerja sendiri di setiap shot beralat; titik bawaan sering tidak terlihat kamera:
+  `cam: { alat: { kind: 'hammer', tugas: [{ on: 'rak', titik: [[x,y,z], [x,y,z]], n: [0,1,0], g: [-1,.1,.25], dari: .05, kayu: true }] } }`
+- `kind`: `hammer` `grinder` `welder` `drill`. `p` titik kerja (dunia, benda di keadaan dasar), `q` ujung alur potong/las, `titik` paku-paku, `n` arah keluar permukaan, `g` arah ke gagang, `dari`/`sampai` detik di dalam shot.
+- Benda sasaran harus sudah muncul saat alat menyentuhnya (`do.pop` sebelum `dari`). Titik di bawah atau di belakang benda tidak terlihat: cek dengan `render.py still` di beberapa waktu per shot.
 
 ## Kamera farming (opsional: `beat.style: 'farming'`)
 - Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).

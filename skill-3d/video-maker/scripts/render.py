@@ -113,7 +113,7 @@ def cmd_timeline(a):
     srv, port = serve(a.proj)
     with sync_playwright() as p:
         b, pg, logs = open_page(p, port, a.proj, 270)
-        tl = {'duration': pg.evaluate('window.api.duration'), 'fps': pg.evaluate('window.api.fps'), 'shots': pg.evaluate('window.api.shots')}
+        tl = {'duration': pg.evaluate('window.api.duration'), 'fps': pg.evaluate('window.api.fps'), 'shots': pg.evaluate('window.api.shots'), 'alat_sfx': pg.evaluate('window.api.alatSfx()')}
         os.makedirs(os.path.join(a.proj, 'build'), exist_ok=True); json.dump(tl, open(os.path.join(a.proj, 'build', 'timeline.json'), 'w'), ensure_ascii=False, indent=1)
         print('timeline.json: %d shot, %.1f detik' % (len(tl['shots']), tl['duration'])); b.close()
 

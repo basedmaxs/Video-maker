@@ -6,6 +6,7 @@ import { rencana, bingkaiNarator } from './narrator.js';
 import { rencanaFarm, bingkaiFarm } from './farming.js';
 import { kunciHalus, bingkaiHalus } from './halus.js';
 import { FX } from './fx.js';
+import { bersihAlat, sfxAlat } from './fisika.js';
 import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
@@ -183,7 +184,7 @@ export class Director {
       spec = { ...spec, fovK: 1 - pu, bobK: Math.exp(-ph * 9) * bt.bob * strong };
     }
     const sorot = this.narator && !spec.from && cs.sorot !== false ? (this._plan?.sh === sh ? this._plan.ev : (this._plan = { sh, ev: rencana(this.story, w, sh) }).ev) : [];
-    Object.values(w._alat || {}).forEach((g) => { g.visible = false; }); if (w._lampu) w._lampu.visible = false;
+    Object.values(w._alat || {}).forEach((g) => { g.visible = false; }); bersihAlat(w); if (w._lampu) w._lampu.visible = false;
     let farm = null;
     if (this.farm && !spec.from && cs.farm !== false && !talkIds.length) { if (this._farm.plan.segs.length) farm = this._farm.plan; }
     const halus = this.halus && this._jalur.rencanaShot.get(sh)?.daftar?.length ? this._jalur.rencanaShot.get(sh) : null;
@@ -208,6 +209,12 @@ export class Director {
     for (const l of sh._labels) { const o = typeof l.on === 'string' ? this.curWorld.items.get(l.on) : null; const p = o ? subjectInfo(this.curWorld, l.on, l.part).c.clone() : new THREE.Vector3(...l.on); if (l.dy) p.y += l.dy; p.project(cam); const k = backOut(clamp((lt - (l.at || 0)) / .35)); const vis = lt >= (l.at || 0) && p.z < 1 && (l.until == null || lt < l.until);
       l.el.style.display = vis ? 'block' : 'none'; const lw = l.el.offsetWidth || 0, mg = this.W * .03; const px = Math.min(this.W - lw / 2 - mg, Math.max(lw / 2 + mg, (p.x * .5 + .5) * this.W)); l.el.style.left = px.toFixed(1) + 'px'; l.el.style.top = ((-p.y * .5 + .5) * 100).toFixed(2) + '%'; l.el.style.transform = `translate(-50%,-100%) scale(${k.toFixed(3)})`; }
     for (const h of sh._hud) { this._hudValue(h, lt); const k = backOut(clamp((lt - (h.at || 0)) / .3)); h.el.style.display = lt >= (h.at || 0) && (h.until == null || lt < h.until) ? 'block' : 'none'; h.el.style.transform = `scale(${k.toFixed(3)})`; }
+  }
+  // efek suara alat yang sinkron dengan simulasi fisika (dipakai audio.py lewat timeline.json)
+  alatSfx() {
+    this.seek(0); const out = [];
+    this.shots.forEach((sh) => { if ((sh.cam || {}).from) return; this.seek(sh.t0 + .01); const plan = this.halus ? this._jalur.rencanaShot.get(sh) : this.farm && this._farm?.sh === sh ? this._farm.plan : null; if (plan?.rig && !(sh.cam || {}).orang) out.push(...sfxAlat(plan.rig, sh)); });
+    return out;
   }
   // untuk QA: seberapa besar sasaran tampak
   checkShot(sh, tm) {

@@ -25,7 +25,21 @@ def noise(n): return rs.uniform(-1, 1, n)
 def midi(m): return 440 * 2 ** ((m - 69) / 12)
 
 # ------------------------------------------------------------------ efek suara
-def sfx(name, vol=1.0):
+def sfx(name, vol=1.0, dur=None):
+    if name in ('palu', 'palu_kayu'):  # logam dipukul: dentang bernada tak selaras + hentakan; kayu: hentakan tumpul + klik
+        n = int(.5 * SR); t = np.arange(n) / SR; x = np.sin(2 * np.pi * np.cumsum(190 * np.exp(-t * 30) + 70) / SR) * np.exp(-t * 26) + hp_fast(noise(n), 2500) * env_ad(n, .0003, .006) * .8
+        for f, a, d in (((2140, .5, 11), (3310, .35, 15), (5230, .2, 22), (1370, .22, 9)) if name == 'palu' else ((620, .6, 38), (1180, .3, 55))): x = x + sine(f, n) * a * np.exp(-t * d)
+        return (x / (np.max(np.abs(x)) + 1e-9) * vol * .8).astype(np.float32)
+    if name in ('gerinda', 'las', 'bor'):  # sepanjang alat menyentuh benda
+        d = max(.08, dur or .5); n = int(d * SR); t = np.arange(n) / SR
+        if name == 'gerinda':
+            x = hp_fast(noise(n), 2200) * (.75 + .25 * np.sin(2 * np.pi * 31 * t)) * .7 + lp_fast(hp_fast(noise(n), 900), 3200) * .5 + sine(1870, n) * .12 + sine(233, n) * .18
+        elif name == 'las':  # derak busur: letupan acak rapat
+            k = (rs.uniform(0, 1, n) > .994).astype(float); x = np.convolve(k * noise(n) * 3, np.exp(-np.arange(int(.002 * SR)) / (.0004 * SR)), 'same') + hp_fast(noise(n), 3500) * .22 + np.sign(sine(100, n)) * .05
+        else:
+            f = 310 * np.minimum(1, .45 + t * 3) * (1 + .025 * np.sin(2 * np.pi * 9 * t)); ph = np.cumsum(f) / SR; x = (2 * (ph % 1) - 1) * .35 + np.sin(2 * np.pi * ph * 7.1) * .18 + hp_fast(noise(n), 1800) * .2
+        x = x * np.minimum(1, t / .03) * np.minimum(1, (d - t) / .05)
+        return (x / (np.max(np.abs(x)) + 1e-9) * vol * .55).astype(np.float32)
     if name == 'pop':
         n = int(.12 * SR); t = np.arange(n) / SR; f = 700 * np.exp(-t * 18) + 180; x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env_ad(n, .001, .05)
     elif name == 'whoosh':
@@ -131,14 +145,15 @@ if __name__ == '__main__':
     mus = music(dur, a.mood); mus = np.pad(mus, ((0, max(0, n - len(mus))), (0, 0)))[:n]
     mus *= 10 ** (a.music_db / 20) / (np.sqrt((mus ** 2).mean()) + 1e-9) * .12 / .12
     fx = np.zeros((n, 2), np.float32)
-    def put(name, t, vol=1.0):
-        x = sfx(name, vol); s = int(t * SR); e = min(n, s + len(x))
+    def put(name, t, vol=1.0, dur_=None):
+        x = sfx(name, vol, dur_); s = int(t * SR); e = min(n, s + len(x))
         if 0 <= s < n: fx[s:e] += x[:e - s, None]
     for sh in tl['shots']:
         if not a.no_auto_sfx and sh['i'] > 0: put('whoosh', max(0, sh['t0'] - .12), .35)
         for e in sh['sfx']:
             nm, at, vol = (e, 0, 1.0) if isinstance(e, str) else (e['n'], e.get('at', 0), e.get('vol', 1.0))
             put(nm, sh['t0'] + at, vol)
+    for e in tl.get('alat_sfx', []): put(e['n'], e['t'], e.get('vol', 1.0), e.get('dur'))  # sinkron dengan simulasi fisika
     voice = None
     if a.voice:
         voice = load_voice(a.voice, n); win = int(.05 * SR); e = np.sqrt(np.convolve(voice ** 2, np.ones(win) / win, 'same'))

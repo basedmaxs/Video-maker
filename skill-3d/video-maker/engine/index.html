@@ -36,6 +36,6 @@ window.api = { ready: false };
   const story = (await import(q.get('story'))).default; const words = await (await fetch(q.get('words'))).json(); let venv = null; try { const r = await fetch(q.get('words').replace(/[^/]*$/, 'env.json')); if (r.ok) venv = await r.json(); } catch (e) {}
   const ui = { canvas: document.getElementById('cv'), cap: document.getElementById('cap'), flash: document.getElementById('flash'), labels: document.getElementById('labels'), hud: document.getElementById('hud'), frame: document.getElementById('frame') };
   const D = new Director(ui.canvas, ui, Wd, Ht, story.style); D.voiceEnv = venv; D.load(story, words); await D.buildAll(); if (D.stage.ps2?.scan) document.getElementById('scan').style.display = 'block';
-  window.api = { ready: true, D, seek: (t) => D.seek(t), duration: D.duration, fps: D.fps, shots: D.shots.map((s) => ({ i: s.i, t0: s.t0, t1: s.t1, say: s.say, sfx: s.sfx || [], set: s.set })), check: (i, k) => { const s = D.shots[i]; return D.checkShot(s, k); }, err: null };
+  window.api = { ready: true, D, seek: (t) => D.seek(t), duration: D.duration, fps: D.fps, shots: D.shots.map((s) => ({ i: s.i, t0: s.t0, t1: s.t1, say: s.say, sfx: s.sfx || [], set: s.set })), alatSfx: () => D.alatSfx(), check: (i, k) => { const s = D.shots[i]; return D.checkShot(s, k); }, err: null };
 })().catch((e) => { window.api = { ready: false, err: String(e.stack || e) }; console.error(e); });
 </script></body></html>

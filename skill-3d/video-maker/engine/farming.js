@@ -4,6 +4,7 @@
 import { THREE } from './mat.js';
 import { subjectInfo } from './camera.js';
 import { makeTool } from './tools.js';
+import { siapkanAlat, jalankanAlat, bersihAlat } from './fisika.js';
 import { rencana } from './narrator.js';
 import { clamp, lerp, rad, noise1 } from './util.js';
 
@@ -23,7 +24,7 @@ export function rencanaFarm(story, w, sh, bt) {
   const events = rencana(story, w, sh).filter((e) => !orang(w, e.on));
   let daftar = (cs.benda || []).map(obj).filter(sah);
   if (!daftar.length) daftar = [...new Set([sh.on, ...events.map((e) => e.on), ...(sh.do || []).map((d) => d.id)])].filter((id) => id && ada(id)).map(obj);
-  if (!daftar.length) return { segs: [], alat };
+  if (!daftar.length) return { segs: [], alat, daftar, rig: siapkanAlat(w, alat, sh, sh.on, cs.az ?? 30) };
   // kisi tetap: potongan hanya tiap `tiap` ketukan, dihitung dari nol lagu (bukan dari awal shot)
   const G = tiap * T, batas = [sh.t0];
   for (let n = Math.round((sh.t0 - bt.off) / G) + 1; bt.off + n * G < sh.t1 - G * .5; n++) batas.push(bt.off + n * G);
@@ -38,7 +39,8 @@ export function rencanaFarm(story, w, sh, bt) {
   for (const id of new Set([...daftar.map((d) => d.on), sh.on])) { if (!id || id === 'alat' || !ada(id)) continue; const d = subjectInfo(w, id).dims?.length() || 0; if (d > besar) { besar = d; induk = id; } }
   for (const e of segs) ukur(w, sh, e, induk);
   const bid = induk ? subjectInfo(w, induk).dims?.length() || 0 : 0;
-  return { segs, alat, induk, bid, daftar, events };
+  const rig = siapkanAlat(w, alat, sh, induk, cs.az ?? 30); // fisika disiapkan saat benda masih di keadaan dasar
+  return { segs, alat, rig, induk, bid, daftar, events };
 }
 
 // sisi, tinggi, ukuran, dan bentuk sasaran dari keadaan dasar: kamera tidak meloncat atau maju-mundur saat benda muncul/bergerak
@@ -51,25 +53,18 @@ export function ukur(w, sh, e, induk) {
   return e;
 }
 
-// alat tanpa tangan: menyentuh sasaran, palu memukul tepat di ketukan
+// alat tanpa tangan: palu/gerinda/las/bor digerakkan simulasi fisika (fisika.js); baki hanya mengambang
 export function gerakAlat(w, plan, sh, t, bt, az) {
   const cache = (w._alat = w._alat || {}); Object.values(cache).forEach((g) => { g.visible = false; });
+  bersihAlat(w);
   const a = plan.alat; if (!a) return null;
   const g = cache[a.kind] || (cache[a.kind] = makeTool(a.kind, a.skala || 1.3)); if (!g.parent) w.group.add(g);
+  if (plan.rig) return jalankanAlat(w, plan.rig, g, sh, t);
   const id = a.on || plan.induk || sh.on; if (!id || !w.items.get(id)) return null;
   g.visible = true; g.quaternion.identity();
   const info = subjectInfo(w, id), dims = info.dims || new THREE.Vector3(.6, .6, .6), lt = t - sh.t0;
-  const depan = new THREE.Vector3(Math.sin(rad(az)), 0, Math.cos(rad(az))), samping = new THREE.Vector3(depan.z, 0, -depan.x);
-  if (a.kind === 'tray') { g.position.copy(info.c).addScaledVector(depan, dims.x * .5 + .35); g.position.y = info.c.y + dims.y * .5 + .12 + Math.sin(lt * 7) * .035; g.rotation.z = Math.sin(lt * 5) * .08; return g; }
-  const rendah = info.c.y + dims.y / 2 < .55;
-  const kena = info.c.clone().addScaledVector(samping, Math.sin(lt * 2.2) * Math.min(.22, dims.length() * .18));
-  kena.y = info.c.y + dims.y * (rendah ? .5 : .46);
-  const arah = samping.clone().multiplyScalar(-.55).add(new THREE.Vector3(0, -.75, 0)).addScaledVector(depan, -.35).normalize();
-  if (a.kind === 'hammer') { const ph = (((t - bt.off) / bt.T) % 1 + 1) % 1; const sumbu = new THREE.Vector3().crossVectors(arah, new THREE.Vector3(0, 1, 0)).normalize(); arah.applyAxisAngle(sumbu, -Math.sin(Math.PI * ph) * .95); }
-  const jangkau = { grinder: .32, welder: .565, hammer: .38 }[a.kind] * g.scale.y;
-  const pangkal = kena.clone().addScaledVector(samping, .55 * jangkau).add(new THREE.Vector3(0, .75 * jangkau, 0)).addScaledVector(depan, .35 * jangkau);
-  if (a.kind !== 'hammer') pangkal.copy(kena).addScaledVector(arah, -jangkau);
-  g.position.copy(pangkal); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah);
+  const depan = new THREE.Vector3(Math.sin(rad(az)), 0, Math.cos(rad(az)));
+  g.position.copy(info.c).addScaledVector(depan, dims.x * .5 + .35); g.position.y = info.c.y + dims.y * .5 + .12 + Math.sin(lt * 7) * .035; g.rotation.z = Math.sin(lt * 5) * .08;
   g.userData.update?.(t);
   return g;
 }
