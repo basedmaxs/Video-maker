@@ -47,8 +47,9 @@ export function siapkanAlat(w, alat, sh, induk, az) {
     if (T.q) for (let k = 0; k <= 32; k++) lintas.push(tempel(o, V(T.p).lerp(V(T.q), k / 32), N));
     const lokal = (v) => o.worldToLocal(v.clone());
     const dari = T.dari ?? .1, sampai = Math.min(T.sampai ?? dur - .1, dur);
-    const d = { obj: o, N, G, titik: titik.map(lokal), lintas: lintas.map(lokal), dari, sampai, i: i + 1, kayu: !!T.kayu, amp: T.amp ?? 1 };
+    const d = { obj: o, angkat: T.angkat ?? 1, skala0: o.scale.clone(), warna: T.warna || '#d7dde4', N, G, titik: titik.map(lokal), lintas: lintas.map(lokal), dari, sampai, i: i + 1, kayu: !!T.kayu, amp: T.amp ?? 1 };
     d.sim = SIM[alat.kind](d, sh.i ?? 0);
+    if (alat.kind === 'hammer') { const t = d.sim.tumbuk.filter((k) => k.t <= d.sampai - d.dari - .05).pop(); if (t) d.sampai = Math.min(d.sampai, d.dari + t.t + .28); } // selesai memukul: palu dibawa pergi, tidak menggantung diam
     return d;
   });
   return { kind: alat.kind, tugas: daftar, skala: alat.skala || 1.25 };
@@ -66,7 +67,7 @@ const SIM = {
       const t = s * DT; let al = 0; jam += DT;
       if (fase === 'tahan') { al = -30 * om; if (jam > .07 && !pindah && t < lama - .25) { fase = 'pukul'; jam = 0; } }
       else if (fase === 'pukul') al = -(62 + 8 * acak(ke, seed)) - ag * Math.cos(q);
-      else if (fase === 'pantul') { al = -38 - ag * Math.cos(q); if (jam > .17) { fase = 'angkat'; jam = 0; target = antara(1.4, 1.85, ke, seed + 1); if (dalam <= .004 && titik < d.titik.length - 1) { pindah = true; geser = 0; } } }
+      else if (fase === 'pantul') { al = -38 - ag * Math.cos(q); if (jam > .17) { fase = 'angkat'; jam = 0; target = antara(1.4, 1.85, ke, seed + 1) * d.angkat; if (dalam <= .004 && titik < d.titik.length - 1) { pindah = true; geser = 0; } } }
       else if (fase === 'angkat') { const wn = 12.5; al = clamp(wn * wn * (target - q) - 2 * .82 * wn * om, -150, 150); if ((q > target - .08 && Math.abs(om) < 1.6) || jam > .5) { fase = 'tahan'; jam = 0; } }
       om += al * DT; q += om * DT;
       if (pindah) { geser += DT / .34; if (geser >= 1) { pindah = false; geser = 0; titik++; dalam = PAKU; } }
@@ -176,7 +177,9 @@ function percik(F, asal, vel, umur, hidup, tebal = .006, panas = true) {
 }
 function tegak(N) { const a = Math.abs(N.y) < .9 ? ATAS : new THREE.Vector3(1, 0, 0); const u = new THREE.Vector3().crossVectors(N, a).normalize(); return [u, new THREE.Vector3().crossVectors(N, u)]; }
 const basis = (X, Y, Z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
-const dunia = (d, v) => d.obj.localToWorld(v.clone());
+const _mw = new THREE.Matrix4();
+const dunia = (d, v) => { _mw.compose(d.obj.position, d.obj.quaternion, d.skala0); if (d.obj.parent) _mw.premultiply(d.obj.parent.matrixWorld); return v.clone().applyMatrix4(_mw); }; // pakai skala dasar: titik kerja tidak ikut melompat saat benda muncul (pop)
+const muncul = (d) => d.obj.visible && d.obj.scale.y >= d.skala0.y * .9;
 const lintasan = (d, s) => { const L = d.lintas.length ? d.lintas : [d.titik[0], d.titik[0]], f = clamp(s) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(f)); return dunia(d, L[i].clone().lerp(L[i + 1], f - i)); };
 // arah gagang (tegak lurus n)
 function arahKepala(d) { const h = d.G.clone().negate(); h.addScaledVector(d.N, -h.dot(d.N)); if (h.lengthSq() < 1e-4) h.copy(tegak(d.N)[0]); return h.normalize(); }
@@ -223,8 +226,8 @@ const EFEK = {
     d.titik.forEach((tp, j) => {
       let h = PAKU; for (const k of d.sim.tumbuk) if (k.titik === j && k.t <= tau) h -= k.turun * clamp((tau - k.t) / .025 + .4); h = Math.max(.004, h);
       const id = ke * 6 + j;
-      if (!F.paku[id]) { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: '#d7dde4', flatShading: true }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, PAKU, 6), m); b.name = 'batang'; const kp = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .008, 8), m); kp.name = 'kepala'; g.add(b, kp); F.paku[id] = g; d.obj.parent.add(g); }
-      const g = F.paku[id]; g.visible = true; g.position.copy(dunia(d, tp)); g.quaternion.setFromUnitVectors(ATAS, d.N);
+      if (!F.paku[id]) { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: d.warna, flatShading: true }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, PAKU, 6), m); b.name = 'batang'; const kp = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .008, 8), m); kp.name = 'kepala'; g.add(b, kp); F.paku[id] = g; d.obj.parent.add(g); }
+      const g = F.paku[id]; g.visible = muncul(d); g.children.forEach((c) => c.material.color.set(d.warna)); g.position.copy(dunia(d, tp)); g.quaternion.setFromUnitVectors(ATAS, d.N);
       const b = g.getObjectByName('batang'); b.scale.y = h / PAKU; b.position.y = h / 2; g.getObjectByName('kepala').position.y = h - .004;
     });
     const [u, v] = tegak(d.N);
@@ -236,7 +239,7 @@ const EFEK = {
         if (!d.kayu) percik(F, C, vel, umur, antara(.18, .5, i, n + 11), .007);
         else if (umur < 1.3) { const b = balistik(C, vel, umur, .25); _q.setFromEuler(new THREE.Euler(umur * 9 + i, umur * 7, i)); if (b.v.lengthSq() === 0) _q.setFromEuler(new THREE.Euler(0, i, 0)); isi(F.serpih, b.p, _q, .02, .005, .009, i % 2 ? '#d9a860' : '#a8713a'); }
       }
-      if (umur < .28) { const x = umur / .28; _q.setFromUnitVectors(ATAS, d.N); isi(F.lubang, C, _q, .03 + x * .1 * kuat, .002, .03 + x * .1 * kuat, x < .3 ? '#ffffff' : '#f3e6c4'); } // kilat tumbukan
+      if (umur < .09) { const x = umur / .09; _q.setFromUnitVectors(ATAS, d.N); const r = (.022 + x * .028 * kuat) * (1 - x * .5); isi(F.lubang, C, _q, r, .002, r, '#fff6d8'); } // kilat tumbukan
       if (umur < .5) for (let i = 0; i < 5; i++) { const a = i * 1.257 + n, x = umur / .5, p = C.clone().addScaledVector(u, Math.cos(a) * x * .13).addScaledVector(v, Math.sin(a) * x * .13).addScaledVector(d.N, x * .05); isi(F.asap, p, _q.identity(), .02 * (1 - x) + x * .012, .02 * (1 - x) + x * .012, .02 * (1 - x) + x * .012, '#d8cbb0'); }
     });
   },
@@ -322,12 +325,12 @@ export function jalankanAlat(w, rig, g, sh, t) {
       const pos = P.pos.clone().lerp(Q.pos, x); pos.addScaledVector(d.N.clone().add(next.N).add(ATAS).normalize(), Math.sin(Math.PI * x) * .22);
       P = { pos, quat: P.quat.clone().slerp(Q.quat, x), C: P.C.clone().lerp(Q.C, x), L: lerp(P.L ?? .32, Q.L ?? .32, x) };
     } else { // selesai: diangkat menjauh
-      const lewat = lt - d.sampai, x = lunak(lewat / .45), pergi = 2.2 * Math.max(0, lewat - .4) ** 2; // lalu dibawa keluar gambar (dipercepat, bukan menghilang mendadak)
+      const lewat = lt - d.sampai, x = lunak(lewat / .45), pergi = 3.2 * Math.max(0, lewat - .15) ** 2; // lalu dibawa keluar gambar (dipercepat, bukan menghilang mendadak)
       P = { ...P, pos: P.pos.clone().addScaledVector(d.N, x * .16).addScaledVector(d.G, x * .1).addScaledVector(d.N.clone().add(d.G).add(ATAS).normalize(), pergi), k: 0 };
     }
   }
   if (lt < d.dari && i === 0) { // belum mulai: dibawa masuk dari luar gambar, bukan sudah menempel (dan menembus benda yang masih bergerak)
-    const sisa = d.dari - lt; P = { ...P, pos: P.pos.clone().addScaledVector(d.N.clone().add(d.G).add(ATAS).normalize(), Math.min(sisa, .3) * .5 + 3.5 * Math.max(0, sisa - .3) ** 2), k: 0 };
+    const sisa = d.dari - lt; P = { ...P, pos: P.pos.clone().addScaledVector(d.N.clone().add(d.G).add(ATAS).normalize(), sisa * .6 + 6 * sisa ** 2), k: 0 };
   }
   g.visible = true; g.position.copy(P.pos); g.quaternion.copy(P.quat);
   const spark = g.getObjectByName('percik'); if (spark) spark.visible = false;

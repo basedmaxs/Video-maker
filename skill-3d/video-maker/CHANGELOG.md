@@ -1,5 +1,12 @@
 # Perubahan
 
+## v21 (perbaikan alat)
+- Titik kerja alat tidak lagi melompat saat benda sasaran masih muncul (pop); paku baru tampil setelah bendanya utuh.
+- Palu dibawa pergi setelah pukulan terakhir, tidak menggantung diam; alat datang dan pergi lebih cepat.
+- Kilat tumbukan diperkecil (sebelumnya seperti piring putih).
+- Opsi per tugas: `angkat` (tinggi ayunan palu), `warna` (warna paku).
+- Demo pemanggang: pembingkaian dan waktu kerja adegan palu, las, dan bor dirapikan.
+
 ## v20 (alat dengan fisika asli)
 - `engine/fisika.js`: palu, gerinda, las, dan bor (baru) digerakkan simulasi fisika deterministik; `cam.alat.tugas` mengatur titik kerja per shot.
 - Efek suara alat disintesis sendiri dan tepat pada tumbukan/sentuhan (tanpa lisensi/kredit).

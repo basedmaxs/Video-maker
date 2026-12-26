@@ -37,6 +37,7 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 
 - Atur titik kerja sendiri di setiap shot beralat; titik bawaan sering tidak terlihat kamera:
   `cam: { alat: { kind: 'hammer', tugas: [{ on: 'rak', titik: [[x,y,z], [x,y,z]], n: [0,1,0], g: [-1,.1,.25], dari: .05, kayu: true }] } }`
+- Opsi: `alat.skala` (ukuran alat), `angkat` (tinggi ayunan palu, bawaan 1), `warna` (warna paku).
 - `kind`: `hammer` `grinder` `welder` `drill`. `p` titik kerja (dunia, benda di keadaan dasar), `q` ujung alur potong/las, `titik` paku-paku, `n` arah keluar permukaan, `g` arah ke gagang, `dari`/`sampai` detik di dalam shot.
 - Benda sasaran harus sudah muncul saat alat menyentuhnya (`do.pop` sebelum `dari`). Titik di bawah atau di belakang benda tidak terlihat: cek dengan `render.py still` di beberapa waktu per shot.
 
