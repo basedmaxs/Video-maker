@@ -7,6 +7,8 @@ import { rencanaFarm, bingkaiFarm } from './farming.js';
 import { kunciHalus, bingkaiHalus } from './halus.js';
 import { FX } from './fx.js';
 import { bersihAlat, sfxAlat } from './fisika.js';
+import { ACTIONS } from './motion.js';
+import { sfxAksi } from './fisika_tangan.js';
 import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
@@ -146,7 +148,7 @@ export class Director {
       if (op.pop != null) { if (l < 0) { (o.visible = false, o._dh = true); continue; } o.visible = true; const k = backOut(clamp(l / (op.pop || .35))); o.scale.copy(b.s).multiplyScalar(Math.max(.001, k)); }
       if (op.move) { const k = op.ease === 'in' ? clamp(l / (op.dur || dur)) ** 2 : op.ease === 'linear' ? clamp(l / (op.dur || dur)) : smooth(clamp(l / (op.dur || dur))); const from = op.move.from || [b.p.x, b.p.y, b.p.z], to = op.move.to; o.position.set(lerp(from[0], to[0], k), lerp(from[1], to[1], k), lerp(from[2], to[2], k)); if (op.face) o.rotation.y = Math.atan2(to[0] - from[0], to[2] - from[2]) + (op.faceOff || 0); }
       if (op.topple) { const T = op.topple, d = T.dur || 1.4, x = clamp(l / d), kk = x < 1 ? x * x * (1.2 - .2 * x) : 1 + Math.sin(clamp((l - d) / .5) * Math.PI) * .03 * (1 - clamp((l - d) / .5)); const ang = rad(T.deg ?? 88) * Math.min(1.03, kk) * (l < 0 ? 0 : 1); const ax = T.dir || 'x'; if (ax === 'x') o.rotation.x = b.r.x + ang; else if (ax === '-x') o.rotation.x = b.r.x - ang; else if (ax === 'z') o.rotation.z = b.r.z - ang; else o.rotation.z = b.r.z + ang; }
-      if (op.rot && l >= 0) { const R = op.rot, ax = R.axis || 'x', k = (R.ease === 'back' ? backOut : smooth)(clamp(l / (R.dur || .5))); const v = rad(lerp(R.from ?? 0, R.to ?? 0, k)) + (R.wobble ? Math.sin(l * 30) * rad(R.wobble) * Math.exp(-l * 4) : 0); if (o.userData.pivot) o.userData.pivot.rotation[ax] = v; else o.rotation[ax] = b.r[ax] + v; }
+      if (op.rot && l >= 0) { const R = op.rot, ax = R.axis || 'x', k = (R.dur != null && R.dur <= .02) ? 1 : (R.ease === 'back' ? backOut : smooth)(clamp(l / (R.dur || .5))); /* dur .01 = langsung, tanpa satu bingkai di posisi awal */ const v = rad(lerp(R.from ?? 0, R.to ?? 0, k)) + (R.wobble ? Math.sin(l * 30) * rad(R.wobble) * Math.exp(-l * 4) : 0); if (o.userData.pivot) o.userData.pivot.rotation[ax] = v; else o.rotation[ax] = b.r[ax] + v; }
       if (op.arc && l >= 0) { const A = op.arc, d = A.dur || 1, x = clamp(l / d), f = A.from || [b.p.x, b.p.y, b.p.z]; o.position.set(lerp(f[0], A.to[0], x), lerp(f[1], A.to[1], x) + 4 * (A.h ?? 1) * x * (1 - x), lerp(f[2], A.to[2], x)); if (A.tumble) o.rotation.x = b.r.x + l * A.tumble; if (A.spinY) o.rotation.y = b.r.y + l * A.spinY; }
       if (op.spin) o.rotation.y = b.r.y + rad(op.spin) * Math.max(0, l); if (op.spinX) o.rotation.x = b.r.x + rad(op.spinX) * Math.max(0, l); if (op.spinZ) o.rotation.z = b.r.z + rad(op.spinZ) * Math.max(0, l);
       if (op.bob) o.position.y = b.p.y + Math.sin(l * (op.rate || 3)) * op.bob; if (op.scaleTo) { const k = smooth(clamp(l / (op.dur || dur))); o.scale.copy(b.s).multiplyScalar(lerp(1, op.scaleTo, k)); }
@@ -214,6 +216,14 @@ export class Director {
   alatSfx() {
     this.seek(0); const out = [];
     this.shots.forEach((sh) => { if ((sh.cam || {}).from) return; this.seek(sh.t0 + .01); const plan = this.halus ? this._jalur.rencanaShot.get(sh) : this.farm && this._farm?.sh === sh ? this._farm.plan : null; if (plan?.rig && !(sh.cam || {}).orang) out.push(...sfxAlat(plan.rig, sh)); });
+    // alat di tangan tokoh: hanya kalau tokohnya tampil di shot itu
+    this.shots.forEach((sh) => {
+      const c = sh.cam || {}, rencana = this.halus ? this._jalur.rencanaShot.get(sh) : null; if (!c.orang && !c.from && (this.farm || rencana?.daftar?.length)) return; const dur = sh.t1 - sh.t0;
+      for (const spec of Object.values(sh.act || {})) { const segs = spec.segs || [{ at: 0, clip: spec.clip }]; segs.forEach((g, i) => {
+        const at = g.at || 0, A = ACTIONS[g.clip]; if (!A || A.once) return;
+        for (const e of sfxAksi(g.clip, A, (segs[i + 1]?.at ?? dur) - at)) out.push({ ...e, t: sh.t0 + at + e.t });
+      }); }
+    });
     return out;
   }
   // untuk QA: seberapa besar sasaran tampak

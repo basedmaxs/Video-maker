@@ -1,5 +1,12 @@
 # Perubahan
 
+## v22 (alat di tangan tokoh, bug kedipan)
+- `engine/fisika_tangan.js`: kapak, palu, beliung, sekop, sapu, gerinda, dan las di tangan tokoh bergerak dengan fisika, dengan serpihan/percikan dan suara.
+- Sekop diberi bibir samping supaya terbaca sebagai sekop dari samping.
+- Diperbaiki: bola putih sekitar 1 m tampak satu bingkai pada pemakaian alat pertama di tiap dunia.
+- Diperbaiki: putaran seketika (`rot.dur` <= .02) tampil di posisi awal satu bingkai di awal shot (tutup drum berkedip tertutup).
+- Demo pemanggang: kepala palu di adegan papan depan tidak lagi keluar bingkai.
+
 ## v21 (perbaikan alat)
 - Titik kerja alat tidak lagi melompat saat benda sasaran masih muncul (pop); paku baru tampil setelah bendanya utuh.
 - Palu dibawa pergi setelah pukulan terakhir, tidak menggantung diam; alat datang dan pergi lebih cepat.

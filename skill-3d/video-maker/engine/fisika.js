@@ -10,7 +10,8 @@
 import { THREE, M } from './mat.js';
 import { clamp, lerp, noise1 } from './util.js';
 
-const DT = 1 / 480, GRAV = 9.8, ATAS = new THREE.Vector3(0, 1, 0);
+export const DT = 1 / 480;
+const GRAV = 9.8, ATAS = new THREE.Vector3(0, 1, 0);
 const V = (a) => (a.isVector3 ? a.clone() : new THREE.Vector3(...a));
 const acak = (i, k = 0) => { const x = Math.sin(i * 12.9898 + k * 78.233 + 3.17) * 43758.5453; return x - Math.floor(x); };
 const antara = (a, b, i, k) => a + (b - a) * acak(i, k);
@@ -126,7 +127,7 @@ const SIM = {
     return { D, K, tembus, tarik };
   },
 };
-const baca = (A, tau) => { const f = clamp(tau / DT, 0, A.length - 1), i = Math.floor(f); return i + 1 < A.length ? A[i] + (A[i + 1] - A[i]) * (f - i) : A[i]; };
+export const baca = (A, tau) => { const f = clamp(tau / DT, 0, A.length - 1), i = Math.floor(f); return i + 1 < A.length ? A[i] + (A[i + 1] - A[i]) * (f - i) : A[i]; };
 
 // ---------------------------------------------------------------- benda efek (dipakai ulang tiap bingkai)
 function efek(w) {
@@ -142,6 +143,7 @@ function efek(w) {
     lubang: inst(new THREE.CylinderGeometry(1, 1, 1, 10), basic(), 24),
     paku: [], sinar: new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), basic({ color: '#bfe0ff', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })), lampu: new THREE.PointLight('#bcd8ff', 0, 2.4, 1.8),
   };
+  F.sinar.visible = false; // bila tidak, bola putih 1 m tampak pada bingkai pertama tiap dunia
   w.group.add(F.sinar, F.lampu);
   return (w._fis = F);
 }
@@ -157,7 +159,7 @@ function isi(mesh, pos, quat, sx, sy, sz, warna) {
   mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
 }
 // lintasan balistik dengan pantulan di tanah
-function balistik(p0, v0, t, e = .38) {
+export function balistik(p0, v0, t, e = .38) {
   const p = p0.clone(), v = v0.clone();
   for (let k = 0; k < 4; k++) {
     const kena = (v.y + Math.sqrt(v.y * v.y + 2 * GRAV * Math.max(0, p.y - .006))) / GRAV;

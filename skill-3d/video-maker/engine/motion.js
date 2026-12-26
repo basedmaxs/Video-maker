@@ -5,6 +5,7 @@
 import { THREE } from './mat.js';
 import { clamp, smooth, rad } from './util.js';
 import { makeTool } from './tools.js';
+import { poseFisika, efekTangan } from './fisika_tangan.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const _a = new V(), _b = new V(), _c = new V(), _dq = new Q(), _wq = new Q(), _pq = new Q();
@@ -107,7 +108,7 @@ export class Motion {
     if (!t) { t = this.tools[kind] = makeTool(kind, 1); t.visible = false; a.root.add(t); }
     return t;
   }
-  hideAll() { for (const t of Object.values(this.tools)) t.visible = false; if (this.lineObj) this.lineObj.visible = false; }
+  hideAll() { if (this.efek) { this.efek.bara.count = 0; this.efek.butir.count = 0; } for (const t of Object.values(this.tools)) t.visible = false; if (this.lineObj) this.lineObj.visible = false; }
 
   // dipanggil Actor sesudah klip dasar diposekan
   apply(name, lt, spec) {
@@ -123,7 +124,7 @@ export class Motion {
     const W = (p) => new V(p[0], p[1], p[2]).multiplyScalar(s).applyQuaternion(rq).add(rp); // koordinat tokoh -> dunia
     const D = (p) => new V(p[0], p[1], p[2]).applyQuaternion(rq).normalize();
     const up_ = new V(0, 1, 0).applyQuaternion(rq), left_ = new V(1, 0, 0).applyQuaternion(rq), fwd_ = new V(0, 0, 1).applyQuaternion(rq);
-    const u = A.once ? clamp(lt / A.period) : ((lt / A.period) % 1 + 1) % 1; const k = kf(A.frames, u); const ramp = smooth(clamp(lt / .3));
+    const u = A.once ? clamp(lt / A.period) : ((lt / A.period) % 1 + 1) % 1; const biasa = (t) => kf(A.frames, ((t / A.period) % 1 + 1) % 1); const k = A.once ? kf(A.frames, u) : poseFisika(name, A, lt, biasa(lt)); const ramp = smooth(clamp(lt / .3));
     // pose klip untuk blend masuk
     const clipHand = { R: hand.R.getWorldPosition(new V()), L: hand.L.getWorldPosition(new V()) };
     const feet = { R: leg.R[2].getWorldPosition(new V()), L: leg.L[2].getWorldPosition(new V()) }, feetQ = { R: leg.R[2].getWorldQuaternion(new Q()), L: leg.L[2].getWorldQuaternion(new Q()) };
@@ -159,12 +160,14 @@ export class Motion {
     for (const h of ['R', 'L']) if (tgt[h]) { const sd = h === 'L' ? 1 : -1; const pole = left_.clone().multiplyScalar(sd * .7).add(up_.clone().multiplyScalar(-1)).add(fwd_.clone().multiplyScalar(-.25)); ik2(up[h], fore[h], hand[h], tgt[h], pole); }
     // pasang alat
     this.hideAll();
+    if (tool && !A.once && k.p) efekTangan(this, name, A, lt, s, biasa);
     if (tool) {
       const pose = tool.userData.pose; if (pose) {
         const gotoRoot = (p) => root.worldToLocal(p.clone());
         const hand0 = clipHand.R; const pw = hand0.clone().lerp(pose.p, ramp);
         tool.position.copy(gotoRoot(pw)); const rqi = rq.clone().invert(); tool.quaternion.copy(rqi.multiply(pose.q)); tool.visible = ramp > .02;
         if (tool.userData.update) tool.userData.update(lt);
+        const percik = tool.getObjectByName('percik'); if (percik) percik.visible = false; // diganti percikan balistik
         if (A.line && tool.visible) { this._line(A, tool, rq, rp, s); }
       }
     }
