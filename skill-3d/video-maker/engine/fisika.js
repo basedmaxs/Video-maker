@@ -187,7 +187,7 @@ const lintasan = (d, s) => { const L = d.lintas.length ? d.lintas : [d.titik[0],
 function arahKepala(d) { const h = d.G.clone().negate(); h.addScaledVector(d.N, -h.dot(d.N)); if (h.lengthSq() < 1e-4) h.copy(tegak(d.N)[0]); return h.normalize(); }
 
 // ---------------------------------------------------------------- sikap alat pada waktu tau (detik sejak tugas mulai)
-const SIKAP = {
+export const SIKAP = {
   hammer(d, tau, sk) {
     const q = baca(d.sim.th, tau), sp = baca(d.sim.sp, tau), i = Math.min(d.titik.length - 1, Math.floor(sp)), u = sp - i;
     const tinggi = (j) => { let h = PAKU; for (const k of d.sim.tumbuk) if (k.titik === j && k.t <= tau) h -= k.turun * clamp((tau - k.t) / .025 + .4); return Math.max(.004, h); };
@@ -327,11 +327,11 @@ export function jalankanAlat(w, rig, g, sh, t) {
       const pos = P.pos.clone().lerp(Q.pos, x); pos.addScaledVector(d.N.clone().add(next.N).add(ATAS).normalize(), Math.sin(Math.PI * x) * .22);
       P = { pos, quat: P.quat.clone().slerp(Q.quat, x), C: P.C.clone().lerp(Q.C, x), L: lerp(P.L ?? .32, Q.L ?? .32, x) };
     } else { // selesai: diangkat menjauh
-      const lewat = lt - d.sampai, x = lunak(lewat / .45), pergi = 3.2 * Math.max(0, lewat - .15) ** 2; // lalu dibawa keluar gambar (dipercepat, bukan menghilang mendadak)
+      const lewat = lt - d.sampai, x = lunak(lewat / .45), pergi = rig.dipegang ? 0 : 3.2 * Math.max(0, lewat - .15) ** 2; // lalu dibawa keluar gambar (dipercepat, bukan menghilang mendadak)
       P = { ...P, pos: P.pos.clone().addScaledVector(d.N, x * .16).addScaledVector(d.G, x * .1).addScaledVector(d.N.clone().add(d.G).add(ATAS).normalize(), pergi), k: 0 };
     }
   }
-  if (lt < d.dari && i === 0) { // belum mulai: dibawa masuk dari luar gambar, bukan sudah menempel (dan menembus benda yang masih bergerak)
+  if (lt < d.dari && i === 0 && !rig.dipegang) { // belum mulai: dibawa masuk dari luar gambar, bukan sudah menempel (dan menembus benda yang masih bergerak)
     const sisa = d.dari - lt; P = { ...P, pos: P.pos.clone().addScaledVector(d.N.clone().add(d.G).add(ATAS).normalize(), sisa * .6 + 6 * sisa ** 2), k: 0 };
   }
   g.visible = true; g.position.copy(P.pos); g.quaternion.copy(P.quat);

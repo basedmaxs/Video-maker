@@ -14,11 +14,12 @@ import { INDOOR } from './props_indoor.js';
 import { SIM } from './props_sim.js';
 import { KIT } from './ps2assets.js';
 import { BBQ } from './props_bbq.js';
+import { RUMAH } from './props_rumah.js';
 import { makeTerrain, makeShoreline, scatterImpl, dressImpl } from './ps2world.js';
 
 // benda yang mengatur ukuran `s` sendiri (jangan diskalakan lagi oleh W.add)
 export const NO_SCALE = ['coin', 'phone', 'envelope', 'paper', 'duck', 'bird', 'fish', 'snail', 'paperclip', 'rock', 'rock2', 'rocks2', 'crate'];
-export const PROPS = { ...NATURE, ...CITY, ...MISC, ...INDOOR, ...SIM, ...KIT, ...BBQ };
+export const PROPS = { ...NATURE, ...CITY, ...MISC, ...INDOOR, ...SIM, ...KIT, ...BBQ, ...RUMAH };
 const FLOORS = { grass: ['grass', 18], dirt: ['dirt', 14], sand: ['sand', 14], snow: ['snow', 14], asphalt: ['asphalt', 8], concrete: ['concrete', 6], checker: ['checker', 1.6], wood: ['wood', 3], carpet: ['carpet', 3], tile: ['tile', 1], stone: ['stone', 6], water: ['water', 14] };
 
 // Satu "dunia" = satu lokasi yang dibangun sekali dan dipakai ulang oleh banyak shot.

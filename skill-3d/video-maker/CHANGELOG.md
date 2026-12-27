@@ -1,5 +1,12 @@
 # Perubahan
 
+## v24 (karakter bekerja, latar sesuai cerita)
+- `engine/tokoh.js`: tokoh tampil di tiap adegan dan tangannya mengikuti benda (`pakai`, `raih`, `cat`, `tuang`); gestur baru `angkatbahu`, `lihat`, `tolak`.
+- `engine/props_rumah.js`: latar bengkel, halaman rumah, teras makan, tempat teduh, gudang drum.
+- Kamera memilih sudut yang memperlihatkan tokoh dan titik kerja sekaligus, dan memotong saat tokoh berpindah tempat.
+- Gerinda digambar ulang supaya tidak terlihat seperti palu; alat baru `kuas`, `ember`, `perisai`.
+- Diperbaiki: `place` untuk tokoh diabaikan setelah shot pertama di dunia yang sama.
+
 ## v23 (caption pendek)
 - Teks kata: satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan; jarak antarkata direnggangkan.
 - Demo pemanggang: judul peringatan di layar dipendekkan.

@@ -19,7 +19,7 @@ export function rencanaFarm(story, w, sh, bt) {
   const ada = (id) => { const o = w.items.get(id); if (!o || orang(w, id) || sembunyiOp(id)) return false; return (sh.do || []).some((d) => d.id === id) || o.userData.home?.v !== false; };
   const obj = (e) => (typeof e === 'string' ? { on: e } : { ...e });
   const act = Object.entries(sh.act || {}).map(([, a]) => (typeof a === 'string' ? a : a.clip)).find((c) => ALAT[c]);
-  const alat = cs.alat === false ? null : cs.alat || (act && !cs.orang ? { kind: ALAT[act] } : null);
+  const alat = cs.alat === false ? null : cs.alat || (act && !cs.orang && !story.beat?.orang ? { kind: ALAT[act] } : null);
   const sah = (e) => e.on === 'alat' ? !!alat : ada(e.on);
   const events = rencana(story, w, sh).filter((e) => !orang(w, e.on));
   let daftar = (cs.benda || []).map(obj).filter(sah);

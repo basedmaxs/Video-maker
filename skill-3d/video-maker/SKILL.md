@@ -28,7 +28,7 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 ## Kamera halus (bawaan, v19)
 - Gaya bawaan video bernarasi (tanpa dialog). **Tidak mengikuti musik**: tanpa potongan beat, hentakan, atau denyut zoom (pengguna menolak semua gaya beat).
 - Satu gerakan menerus yang meluncur ke benda saat namanya disebut; luncuran makin lama bila jaraknya jauh. Potong hanya bila adegan pindah tempat.
-- Sasaran per shot bisa dipilih lewat `cam.benda` (`{on, az, el, jarak, off}`); sudut yang ditulis sendiri tidak dibatasi. Tokoh tersembunyi kecuali `cam.orang`.
+- Sasaran per shot bisa dipilih lewat `cam.benda` (`{on, az, el, jarak, off}`); sudut yang ditulis sendiri tidak dibatasi. Tokoh tersembunyi kecuali `cam.orang` atau `beat.orang: true` (tokoh tampil di semua shot, lihat bagian karakter).
 - `story.beat.bpm` hanya untuk musik (alat bergerak menurut fisikanya sendiri, lihat bagian alat). Setelah mengganti gaya kamera, jalankan ulang `timeline` lalu `audio.py`.
 
 ## Alat dengan fisika (v20): palu, gerinda, las, bor
@@ -48,6 +48,17 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 ## Teks kata (v23)
 
 Satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan (kata aktif menyala). Dipotong otomatis di tanda baca dan bila lebih dari 19 huruf. Tidak perlu diatur di `story.js`. Teks layar `hud` juga dibuat pendek (paling banyak 3 kata).
+
+## Karakter yang bekerja dan latar sesuai cerita (v24)
+Aktifkan dengan `beat: { style: 'halus', orang: true }`. Setiap shot diberi `act` yang cocok dengan narasinya; tokoh berdiri sendiri di dekat titik kerja dan tangannya mengikuti benda.
+- `{ clip: 'pakai' }` memegang alat fisika shot itu (`cam.alat`): palu, gerinda, las, bor.
+- `{ clip: 'raih', ke: { on: 'tutup', p: [x, y, z] } }` satu atau dua tangan (`tangan: 'LR'`) menyentuh titik, mengikuti bendanya; `sampai` = detik melepas, `putar: true` = memutar kenop.
+- `{ clip: 'cat', ke: {...} }` mengecat dengan kuas; `{ clip: 'tuang', ke: {...} }` menuang isi ember.
+- Gestur: `angkatbahu`, `lihat`, `tolak`, `think`, `cheer`, `ouch`, `throw`, `carrytray`, `push`, `point`. Gestur ke penonton otomatis menoleh ke kamera.
+- Posisi: `sisi` (derajat dari titik, 0 = +z), `jarak`, `diam: [x, z]` (satu tempat untuk semua tugas). Bila dua tugas berjauhan (> 0,6 m) tokoh dan kamera berpindah bersamaan dengan potongan.
+- Tulis beberapa aksi berurutan dengan `segs: [{ at, clip, ... }]`.
+- Latar per adegan (`W.add`): `bengkel`, `pagarPapan`, `jemuran`, `potTanaman`, `mejaMakan`, `lampuGantung`, `pohonTeduh`, `terik`, `dekLantai`, `lantaiSemen`, `tumpukDrum`, `papanBahaya`. Contoh lengkap: `examples/demo-pemanggang/story.js`.
+- Wajib periksa: `render.py still` di beberapa titik per shot; tokoh tidak terpotong tepi layar, tidak menutupi titik kerja, tidak tertutup tiang atau pohon.
 
 ## Kamera farming (opsional: `beat.style: 'farming'`)
 - Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).

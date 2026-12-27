@@ -1,3 +1,4 @@
+import { siapkanTokoh, gerakTokoh, hadapKamera, KERJA } from './tokoh.js';
 import { THREE } from './mat.js';
 import { Stage } from './stage.js';
 import { World, PROPS } from './world.js';
@@ -99,7 +100,7 @@ export class Director {
     const w = this.world(sh.set); w.reset(); w.activate(); this.curWorld = w; this.cur = sh; this.fx.clear();
     // tempat & arah tokoh/benda
     for (const [id, p] of Object.entries(sh.place || {})) { const o = w.items.get(id); if (!o) throw new Error('place: tidak ada ' + id); o.position.set(p[0], p[1] ?? o.position.y, p[2]); if (p[3] != null) o.rotation.y = rad(p[3]); }
-    w.items.forEach((o) => { if (!o.userData.base) o.userData.base = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; });
+    w.items.forEach((o) => { o.userData.base = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }); // keadaan dasar per shot, termasuk `place` (dulu tertahan di shot pertama dunia itu)
     // benda sementara di tangan
     sh._held = [];
     for (const [id, h] of Object.entries(sh.hold || {})) { const p = w.people.get(id); if (!p) throw new Error('hold: bukan tokoh ' + id); const ob = PROPS[h.prop](h.opts || {}); if (h.s) ob.scale.setScalar(h.s); ob.traverse((c) => { if (c.userData.update) w.updaters.push({ obj: c, fn: c.userData.update, temp: sh }); }); if (ob.userData.update) w.updaters.push({ obj: ob, fn: ob.userData.update, temp: sh }); p.hold(h.hand || 'R', ob, h.off || [0, -.07, .03], (h.rot || [0, 0, 0]).map(rad), h.aim ?? (h.prop === 'phone' && p.aimHeld ? 'face' : undefined)); sh._held.push(ob); }
@@ -143,7 +144,7 @@ export class Director {
     for (const sh of this.shots) {
       if ((sh.cam || {}).from || sh.cam?.farm === false || [].concat(sh.talk || []).length) continue;
       this.enter(sh); const w = this.curWorld; this._dasar(w, sh.t0);
-      const plan = rencanaFarm(this.story, w, sh, this.halus); rencanaShot.set(sh, plan); kunciHalus(w, sh, plan, this.W / this.H, this.halus, kunci);
+      const plan = rencanaFarm(this.story, w, sh, this.halus); rencanaShot.set(sh, plan); siapkanTokoh(w, sh, plan); kunciHalus(w, sh, plan, this.W / this.H, this.halus, kunci);
     }
     this.cur = null; this._jalur = { kunci, rencanaShot };
   }
@@ -188,7 +189,8 @@ export class Director {
       const venv = this.voiceEnv, envAt = venv ? ((lt2) => { const f = (sh.t0 + lt2) / venv.hop, i = Math.floor(f), k = f - i; return (venv.v[i] ?? 0) * (1 - k) + (venv.v[i + 1] ?? 0) * k; }) : null;
       const listen = !talk && talkIds.length > 0 && !talkIds.includes(id);
       const spec = a.segs ? { segs: a.segs, talk, talkWords, dist, look: a.look, face: a.face, listen, envAt } : { segs: [{ at: 0, clip: a.clip || 'idle', face: a.face, speed: a.speed, calm: a.calm }], talk, talkWords, dist, look: a.look, listen, envAt };
-      p.apply(lt, spec);
+      if ((a.segs || [a]).some((g) => KERJA.has(g.clip))) { p._tunda = spec; continue; } // tangan mengikuti benda: dipasang setelah alat diposekan
+      p._tunda = null; p.apply(lt, spec);
     }
     // kamera
     const cs = sh.cam || {}; const cam = this.stage.camera;
@@ -208,8 +210,14 @@ export class Director {
     let farm = null;
     if (this.farm && !spec.from && cs.farm !== false && !talkIds.length) { if (this._farm.plan.segs.length) farm = this._farm.plan; }
     const halus = this.halus && this._jalur.rencanaShot.get(sh)?.daftar?.length ? this._jalur.rencanaShot.get(sh) : null;
-    if ((farm || halus) && !cs.orang) for (const p of w.people.values()) p.root.visible = false;
+    if ((farm || halus) && !cs.orang && !this.story.beat?.orang) for (const p of w.people.values()) p.root.visible = false;
     const { target, pos } = halus ? bingkaiHalus(cam, w, this._jalur.kunci, halus, sh, t, this.W / this.H, this.halus) : farm ? bingkaiFarm(cam, w, farm, sh, t, this.W / this.H, this.farm) : bingkaiNarator(cam, w, spec, sorot, uu, t, this.W / this.H);
+    const rencanaKini = halus || farm, alatObj = rencanaKini?.alat ? w._alat?.[rencanaKini.alat.kind] : null;
+    for (const [id, p] of w.people) if (p._tunda) {
+      const ikut = gerakTokoh(w, sh, id, sh.act[id], lt, rencanaKini, alatObj); const s = p._tunda;
+      p.apply(lt, ikut && !ikut.lepas ? { ...s, ikut } : ikut?.lepas ? { ...s, segs: [{ at: 0, clip: 'idle' }] } : s);
+    }
+    if (this.story.beat?.orang) hadapKamera(w, sh, lt, pos);
     for (const p of w.people.values()) if (p.aimHeld) p.aimHeld(pos);
     for (const p of w.people.values()) if (p.postFace) p.postFace(pos, w.people);
     const rr = clamp(pos.distanceTo(target) * 1.25 + 4, 9, 46); this.stage.fitShadow(target, rr); this.stage.portrait(target);

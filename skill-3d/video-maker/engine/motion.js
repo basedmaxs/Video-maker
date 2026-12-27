@@ -95,11 +95,34 @@ export const ACTIONS = {
   dance: { period: 1.0, frames: [
     [0, { R: [-.38, 1.62, .15], L: [.36, .95, .2], crouch: .07, twist: 14, lean: 2 }], [.25, { R: [-.4, 1.3, .2], L: [.4, 1.3, .2], crouch: 0, twist: 0, lean: 0 }],
     [.5, { R: [-.36, .95, .2], L: [.38, 1.62, .15], crouch: .07, twist: -14, lean: 2 }], [.75, { R: [-.4, 1.3, .2], L: [.4, 1.3, .2], crouch: 0, twist: 0, lean: 0 }], [1, { R: [-.38, 1.62, .15], L: [.36, .95, .2], crouch: .07, twist: 14, lean: 2 }]] },
+  pakai: { period: 1, frames: [[0, {}], [1, {}]] }, raih: { period: 1, frames: [[0, {}], [1, {}]] }, cat: { period: 1, frames: [[0, {}], [1, {}]] }, tuang: { period: 1, frames: [[0, {}], [1, {}]] },
+  angkatbahu: { period: 2.2, frames: [
+    [0, { R: [-.3, 1.0, .12], L: [.3, 1.0, .12], lean: 2 }], [.35, { R: [-.5, 1.22, .28], L: [.5, 1.22, .28], lean: -3 }], [.7, { R: [-.5, 1.22, .28], L: [.5, 1.22, .28], lean: -3 }], [1, { R: [-.3, 1.0, .12], L: [.3, 1.0, .12], lean: 2 }]] },
+  lihat: { period: 2.6, frames: [
+    [0, { R: [-.22, .78, .3], L: [.22, .78, .3], lean: 24, crouch: .14, twist: 3 }], [.5, { R: [-.22, .76, .32], L: [.22, .76, .32], lean: 30, crouch: .17, twist: -3 }], [1, { R: [-.22, .78, .3], L: [.22, .78, .3], lean: 24, crouch: .14, twist: 3 }]] },
+  tolak: { period: 1.1, frames: [
+    [0, { R: [.16, 1.34, .36], L: [-.16, 1.2, .38], twist: 7, lean: 0 }], [.5, { R: [.14, 1.36, .37], L: [-.14, 1.22, .39], twist: -7, lean: 0 }], [1, { R: [.16, 1.34, .36], L: [-.16, 1.2, .38], twist: 7, lean: 0 }]] },
+  piring: { period: 2.4, tool: 'tray', sides: true, frames: [[0, { c: [0, 1.06, .34], lean: 6, crouch: 0 }], [.5, { c: [0, 1.02, .34], lean: 10, crouch: .02 }], [1, { c: [0, 1.06, .34], lean: 6, crouch: 0 }]] },
   fall: { once: true, period: 1.0, frames: [
     [0, { R: [-.2, 1.0, .1], L: [.2, 1.0, .1], lean: 0, crouch: 0 }], [.5, { R: [-.4, 1.2, .5], L: [.4, 1.2, .5], lean: 12, crouch: .05 }], [1, { R: [-.5, .5, .6], L: [.5, .5, .6], lean: 6, crouch: 0 }]] },
 };
 export const ACTION_NAMES = Object.keys(ACTIONS);
 export const MOVE_ACTIONS = new Set(Object.keys(ACTIONS).filter((k) => ACTIONS[k].moves));
+
+// isi ember tumpah: butiran arang jatuh dari bibir ember ke sasaran (fungsi waktu)
+const _cm = new THREE.Matrix4(), _cq = new Q(), _cs = new V();
+function curahkan(mot, c, root) {
+  let m = mot.curah; if (!m) { m = mot.curah = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#2a2624', flatShading: true }), 90); m.frustumCulled = false; root.add(m); }
+  let n = 0; const acak = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const jatuh = Math.sqrt(2 * Math.max(.15, c.dari.y - c.ke.y) / 9.8);
+  for (let i = 0; i < 90; i++) {
+    const te = c.mulai + i * .012, umur = c.lt - te; if (umur < 0) continue;
+    const u = Math.min(1, umur / jatuh), p = c.dari.clone().lerp(c.ke, u); p.y = c.dari.y - (c.dari.y - c.ke.y) * u * u;
+    p.x += (acak(i, 1) - .5) * (.06 + .18 * u); p.z += (acak(i, 2) - .5) * (.06 + .12 * u); p.y += (acak(i, 3) - .5) * .03;
+    const r = .018 + acak(i, 4) * .022; _cq.setFromEuler(new THREE.Euler(i, i * 2.1 + u * 4, 0)); _cm.compose(root.worldToLocal(p), _cq, _cs.set(r, r * .7, r)); m.setMatrixAt(n++, _cm);
+  }
+  m.count = n; m.visible = true; m.instanceMatrix.needsUpdate = true;
+}
 
 export class Motion {
   constructor(actor) { this.a = actor; this.tools = {}; this.cur = null; this.lineObj = null; }
@@ -108,11 +131,11 @@ export class Motion {
     if (!t) { t = this.tools[kind] = makeTool(kind, 1); t.visible = false; a.root.add(t); }
     return t;
   }
-  hideAll() { if (this.efek) { this.efek.bara.count = 0; this.efek.butir.count = 0; } for (const t of Object.values(this.tools)) t.visible = false; if (this.lineObj) this.lineObj.visible = false; }
+  hideAll() { if (this.curah) this.curah.visible = false; if (this.efek) { this.efek.bara.count = 0; this.efek.butir.count = 0; } for (const t of Object.values(this.tools)) t.visible = false; if (this.lineObj) this.lineObj.visible = false; }
 
   // dipanggil Actor sesudah klip dasar diposekan
   apply(name, lt, spec) {
-    const A = ACTIONS[name]; const act = this.a, av = act.avatar; if (!A || !av) { this.hideAll(); return; }
+    const ikut = spec && spec.ikut; const A = ikut ? { frames: [[0, {}], [1, {}]], period: 1 } : ACTIONS[name]; const act = this.a, av = act.avatar; if (!A || !av) { this.hideAll(); return; }
     const B = (n) => av.getBone(n); const pel = B('Bip01 Pelvis');
     const rb = { sp: B('Bip01 Spine'), s1: B('Bip01 Spine1'), s2: B('Bip01 Spine2') };
     const hand = { R: B('Bip01 R Hand'), L: B('Bip01 L Hand') }, fore = { R: B('Bip01 R Forearm'), L: B('Bip01 L Forearm') }, up = { R: B('Bip01 R UpperArm'), L: B('Bip01 L UpperArm') };
@@ -124,7 +147,7 @@ export class Motion {
     const W = (p) => new V(p[0], p[1], p[2]).multiplyScalar(s).applyQuaternion(rq).add(rp); // koordinat tokoh -> dunia
     const D = (p) => new V(p[0], p[1], p[2]).applyQuaternion(rq).normalize();
     const up_ = new V(0, 1, 0).applyQuaternion(rq), left_ = new V(1, 0, 0).applyQuaternion(rq), fwd_ = new V(0, 0, 1).applyQuaternion(rq);
-    const u = A.once ? clamp(lt / A.period) : ((lt / A.period) % 1 + 1) % 1; const biasa = (t) => kf(A.frames, ((t / A.period) % 1 + 1) % 1); const k = A.once ? kf(A.frames, u) : poseFisika(name, A, lt, biasa(lt)); const ramp = smooth(clamp(lt / .3));
+    const u = A.once ? clamp(lt / A.period) : ((lt / A.period) % 1 + 1) % 1; const biasa = (t) => kf(A.frames, ((t / A.period) % 1 + 1) % 1); const k = ikut ? { crouch: ikut.crouch, lean: ikut.lean } : A.once ? kf(A.frames, u) : poseFisika(name, A, lt, biasa(lt)); const ramp = ikut ? 1 : smooth(clamp(lt / .3));
     // pose klip untuk blend masuk
     const clipHand = { R: hand.R.getWorldPosition(new V()), L: hand.L.getWorldPosition(new V()) };
     const feet = { R: leg.R[2].getWorldPosition(new V()), L: leg.L[2].getWorldPosition(new V()) }, feetQ = { R: leg.R[2].getWorldQuaternion(new Q()), L: leg.L[2].getWorldQuaternion(new Q()) };
@@ -141,8 +164,14 @@ export class Motion {
     if (lean) { rotW(rb.sp, left_, lean * .3); rotW(rb.s1, left_, lean * .35); rotW(rb.s2, left_, lean * .35); }
     if (twist) { rotW(rb.sp, up_, twist * .3); rotW(rb.s1, up_, twist * .35); rotW(rb.s2, up_, twist * .35); }
     // --- alat + target tangan
-    const tgt = { R: null, L: null }; let tool = null;
-    if (A.tool) {
+    const tgt = { R: null, L: null }; let tool = null, topeng = null;
+    if (ikut) {
+      tgt.R = ikut.R ? ikut.R.clone() : null; tgt.L = ikut.L ? ikut.L.clone() : null;
+      if (ikut.topeng) { // perisai las di tangan kiri, di depan wajah
+        const kepala = B('Bip01 Head'); const h = (kepala ? kepala.getWorldPosition(new V()) : rp.clone().add(new V(0, 1.6 * s, 0))).addScaledVector(fwd_, .2 * s).add(up_.clone().multiplyScalar(.03));
+        topeng = h; tgt.L = h.clone().add(up_.clone().multiplyScalar(-.17 * s));
+      }
+    } else if (A.tool) {
       tool = this._tool(A.tool); const sc = s; tool.scale.setScalar(sc);
       if (A.grips && k.p) {
         const P = k.p, phi = rad(k.phi || 0), d = [0, Math.cos(phi), Math.sin(phi)]; const Pw = W(P), Dw = D(d);
@@ -160,6 +189,13 @@ export class Motion {
     for (const h of ['R', 'L']) if (tgt[h]) { const sd = h === 'L' ? 1 : -1; const pole = left_.clone().multiplyScalar(sd * .7).add(up_.clone().multiplyScalar(-1)).add(fwd_.clone().multiplyScalar(-.25)); ik2(up[h], fore[h], hand[h], tgt[h], pole); }
     // pasang alat
     this.hideAll();
+    if (ikut) {
+      const taruh = (kind, pos, q) => { const t = this._tool(kind); t.scale.setScalar(s); t.position.copy(root.worldToLocal(pos.clone())); t.quaternion.copy(rq.clone().invert().multiply(q)); t.visible = true; return t; };
+      const qBadan = rq.clone();
+      if (topeng) taruh('perisai', topeng, qBadan);
+      for (const a of ikut.alat || []) taruh(a.kind, a.pos, a.arah ? new Q().setFromUnitVectors(new V(0, 1, 0), a.arah) : a.quat.clone().multiply(qBadan));
+      if (ikut.curah) curahkan(this, ikut.curah, root);
+    }
     if (tool && !A.once && k.p) efekTangan(this, name, A, lt, s, biasa);
     if (tool) {
       const pose = tool.userData.pose; if (pose) {
