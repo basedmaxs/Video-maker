@@ -24,6 +24,13 @@ const putarSudut = (a, b, k) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - M
 const segKerja = (spec) => (spec?.segs || [{ at: 0, ...spec }]).filter((g) => KERJA.has(g.clip));
 const segAktif = (spec, lt) => { const s = spec?.segs || [{ at: 0, ...spec }]; let i = 0; while (i + 1 < s.length && s[i + 1].at <= lt) i++; return s[i]; };
 
+// gestur 'lihat': mata dan kepala ke benda shot itu, bukan ke kamera
+export function pandang(w, sh, spec, lt) {
+  if (segAktif(spec, lt).clip !== 'lihat') return null;
+  const o = w.items.get(sh.on); if (!o) return null; o.updateWorldMatrix(true, true);
+  const b = new THREE.Box3().setFromObject(o); return b.isEmpty() ? null : b.getCenter(new THREE.Vector3()).toArray();
+}
+
 // kotak benda utama di lantai, supaya tokoh tidak berdiri di dalamnya
 function kotakBenda(w, lain) {
   const box = new THREE.Box3();
@@ -80,7 +87,7 @@ export function siapkanTokoh(w, sh, plan) {
           const jarak = (Array.isArray(g.jarak) ? g.jarak[i] : g.jarak) ?? .36 * sk;
           const berdiri = g.diam ? V([g.diam[0], 0, g.diam[1]]) /* satu tempat untuk semua tugas */ : luarKotak(new THREE.Vector3(grip.x, 0, grip.z).addScaledVector(arah, jarak), arah, kotakBenda(w, d.obj));
           const C = P.C || grip;
-          g._titik.push({ pos: berdiri, hadap: Math.atan2(C.x - berdiri.x, C.z - berdiri.z), y: grip.y, grip: grip.clone() });
+          g._titik.push({ pos: berdiri, hadap: Math.atan2(C.x - berdiri.x, C.z - berdiri.z), y: grip.y, grip: grip.clone(), C: C.clone() });
           g._kerja.push({ t: d.dari, pos: berdiri, W: C.clone(), N: d.N.clone(), tangan: rig.kind === 'hammer', L: C.clone().sub(kotakBenda(w, d.obj).getCenter(new THREE.Vector3())) });
         });
         for (let i = 1; i < g._titik.length; i++) if (g._titik[i].pos.distanceTo(g._titik[i - 1].pos) > .6) { // terlalu jauh untuk digeser: potong
@@ -118,7 +125,7 @@ const badan = (y) => ({ crouch: clamp((.98 - y) * .95, 0, .55), lean: clamp((1.3
 // Semuanya dihitung ulang tiap bingkai dari sasaran saat itu (fungsi waktu), tanpa menyimpan apa pun antar bingkai.
 export function dekatkan(w, p, spec, lt, ikut) {
   const av = p.avatar, root = p.root, sk = (p.height || 1.8) / 1.8; if (!av) return;
-  const tangan = ['R', 'L'].filter((h) => ikut[h] && !(h === 'L' && ikut.topeng)); if (!tangan.length) return;
+  const tangan = ['R', 'L'].filter((h) => ikut[h] && !(h === 'L' && (ikut.topeng || ikut.kiriBebas))); if (!tangan.length) return;
   const t0 = asli_turun(ikut); if (t0 >= .999) { ikut.crouch = 0; ikut.lean = 0; return; }
   const awal = root.position.clone(), yaw0 = root.rotation.y;
   const asli = ikut; if (asli.patokan) ikut = { ...asli, ...asli.patokan }; // ayunan palu: posisi badan dihitung dari titik pukul, bukan dari ayunan yang sedang berjalan
@@ -169,8 +176,8 @@ export function gerakTokoh(w, sh, id, spec, lt, plan, alatObj) {
     const rig = plan.rig, L = rig.tugas; let i = 0; while (i < L.length - 1 && lt >= (g._titik[i + 1].lompat ?? L[i + 1].dari)) i++;
     t = g._titik[i]; let pos = t.pos, hadap = t.hadap; const d = L[i], next = L[i + 1];
     // pindah dari satu titik kerja ke titik berikutnya pelan-pelan (mulai sedikit sebelum selesai, selesai sedikit sesudah mulai lagi), bukan menyentak
-    let patokan = t.grip && { R: t.grip };
-    const geserKe = (a, b, da, db) => { const x = smooth(clamp((lt - (da.sampai - .2)) / Math.max(.4, db.dari - da.sampai + .45))); pos = a.pos.clone().lerp(b.pos, x); hadap = putarSudut(a.hadap, b.hadap, x); patokan = { R: a.grip.clone().lerp(b.grip, x) }; };
+    let patokan = t.grip && { R: t.grip }, pindah = 0; // pindah: 0..1..0 selama berganti titik kerja
+    const geserKe = (a, b, da, db) => { const x = smooth(clamp((lt - (da.sampai - .2)) / Math.max(.4, db.dari - da.sampai + .45))); pos = a.pos.clone().lerp(b.pos, x); hadap = putarSudut(a.hadap, b.hadap, x); patokan = { R: a.grip.clone().lerp(b.grip, x) }; pindah = Math.abs(b.grip.y - a.grip.y) > .4 ? Math.sin(Math.PI * x) : 0; }; // hanya bila tinggi titik kerja jauh berbeda
     if (next && g._titik[i + 1].lompat == null && lt > d.sampai - .2) geserKe(t, g._titik[i + 1], d, next);
     else if (i > 0 && g._titik[i].lompat == null && lt < d.dari + .25) geserKe(g._titik[i - 1], t, L[i - 1], d);
     root.position.set(pos.x, 0, pos.z); root.rotation.set(0, hadap, 0);
@@ -202,8 +209,9 @@ export function gerakTokoh(w, sh, id, spec, lt, plan, alatObj) {
     if (rig.kind === 'hammer') { const b = badan(t.y); // dari pose yang dihitung sekali di awal, bukan dari bingkai yang kebetulan dirender dulu
       ikut.crouch = b.crouch; ikut.lean = b.lean; } // ayunan tidak membuat badan naik-turun
     if (rig.kind === 'welder') { ikut.topeng = true; ikut.perisaiTurun = samping(-.3, .9, .12); }
-    if (rig.kind !== 'grinder') ikut.patokan = patokan; // badan diatur dari titik kerja yang tenang; hanya lengan yang mengikuti getar dan ayunan alat
+    if (rig.kind !== 'grinder') { if (pindah > 0) patokan.R.lerp(ikut.R, Math.min(1, pindah * 1.6)); ikut.patokan = patokan; } // saat pindah titik, badan mengikuti alat yang sebenarnya supaya alat tidak menembus badan // badan diatur dari titik kerja yang tenang; hanya lengan yang mengikuti getar dan ayunan alat
     if (turun > 0) { ikut.turun = turun; if (rig.kind === 'grinder') ikut.patokan = kerja; }
+    else ikut.lihat = t.C.toArray();
   } else {
     root.position.set(t.pos.x, 0, t.pos.z); root.rotation.set(0, t.hadap, 0);
     const C = g._jangkar.kini(), depan = new THREE.Vector3(Math.sin(t.hadap), 0, Math.cos(t.hadap)), kiri = new THREE.Vector3(depan.z, 0, -depan.x), dt = lt - (g.at || 0);
@@ -214,6 +222,7 @@ export function gerakTokoh(w, sh, id, spec, lt, plan, alatObj) {
       ikut.genggam = { R: { a: kiri.clone(), pn: depan.clone(), kuat: .14 }, L: { a: kiri.clone().negate(), pn: depan.clone(), kuat: .14 } };
       const mendorong = smooth(clamp(dt / .6));
       ikut.crouch = .06 + .05 * mendorong; ikut.lean = 16 + 18 * mendorong; ikut.jalan = jalan;
+      ikut.lihat = C.clone().addScaledVector(depan, .8).toArray();
     } else if (g.clip === 'raih') {
       const lepas = g.sampai != null ? smooth(clamp((lt - g.sampai) / .35)) : 0; if (lepas >= 1) return { lepas: true };
       const tujuan = C.clone(); if (lepas) tujuan.lerp(root.position.clone().addScaledVector(depan, .2).setY(.95), lepas);
@@ -221,16 +230,16 @@ export function gerakTokoh(w, sh, id, spec, lt, plan, alatObj) {
       else ikut.R = tujuan;
       const bawah = ATAS.clone().negate(), kuat = .6 * (1 - lepas); // telapak menghadap bawah, jari mengait bibir benda
       ikut.genggam = { R: { a: kiri.clone(), pn: bawah, kuat }, L: { a: kiri.clone().negate(), pn: bawah, kuat } };
-      Object.assign(ikut, badan(tujuan.y));
+      Object.assign(ikut, badan(tujuan.y)); if (!lepas) ikut.lihat = C.toArray();
       if (g.putar) ikut.R.addScaledVector(kiri, Math.sin(dt * 7) * .05).add(new THREE.Vector3(0, Math.cos(dt * 7) * .05, 0));
     } else if (g.clip === 'cat') { // kuas menyapu naik-turun dan bergeser
-      const u = C.clone().addScaledVector(kiri, Math.sin(dt * 2.1) * (g.lebar ?? .26)); u.y += Math.sin(dt * 9) * .09; u.z += 0;
+      const u = C.clone().addScaledVector(kiri, Math.sin(dt * 2.1) * (g.lebar ?? .15)); u.y += Math.sin(dt * 9) * .07; // sapuan pendek supaya kuas tidak lepas dari genggaman u.z += 0;
       const dari = root.position.clone().addScaledVector(depan, .16 * sk).addScaledVector(kiri, -.2 * sk).setY(Math.max(u.y + .18, .8));
       const arah = u.clone().sub(dari).normalize(), tangan = u.clone().addScaledVector(arah, -.3);
-      ikut.R = tangan; ikut.L = root.position.clone().addScaledVector(depan, .22).addScaledVector(kiri, .24).setY(.95);
+      ikut.R = tangan; ikut.L = root.position.clone().addScaledVector(depan, .3).addScaledVector(kiri, .17).setY(.6 * sk); ikut.kiriBebas = true; // tangan bebas bertumpu di lutut, tidak ikut menentukan posisi badan
       ikut.alat = [{ kind: 'kuas', pos: tangan, arah }];
       const C0 = g._jangkar.dasar, diam = C0.clone().sub(dari).normalize(); ikut.patokan = { R: C0.clone().addScaledVector(diam, -.3), L: ikut.L }; // badan tidak ikut maju-mundur tiap sapuan atau saat bendanya diganti
-      ikut.genggam = { R: { a: arah, pn: kiri } };
+      ikut.genggam = { R: { a: arah, pn: kiri } }; ikut.lihat = u.toArray();
       Object.assign(ikut, badan(tangan.y));
     } else { // tuang: ember diangkat lalu dimiringkan ke arah benda
       const miring = smooth(clamp((dt - .35) / .5));
@@ -240,7 +249,7 @@ export function gerakTokoh(w, sh, id, spec, lt, plan, alatObj) {
       ikut.alat = [{ kind: 'ember', pos: ember, quat: q }];
       ikut.genggam = { L: { a: depan.clone().applyQuaternion(q), pn: kiri.clone().negate(), kuat: .7 }, R: { a: depan.clone().applyQuaternion(q), pn: kiri, kuat: .7 } };
       ikut.curah = { dari: ember.clone().addScaledVector(depan, .16).setY(ember.y - .02), ke: C, mulai: (g.at || 0) + .65, lt };
-      ikut.crouch = .03; ikut.lean = 8 + 8 * miring;
+      ikut.crouch = .03; ikut.lean = 8 + 8 * miring; ikut.lihat = C.toArray();
     }
   }
   root.updateWorldMatrix(true, true);

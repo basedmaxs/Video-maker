@@ -1,5 +1,15 @@
 # Perubahan
 
+## v26 (kesalahan cerita dan benda yang tidak terlihat)
+- Steik lemparan dipegang di tangan sampai dilepas (`hold` dengan `sampai`), lalu memantul di drum.
+- `coals` punya `api` (0 = bara tanpa lidah api); steik gosong dengan abu dan daging di jeruji sekarang terlihat.
+- `steak` punya `abu`; `bbq` `ventTop` punya `x` supaya lubang atas bisa dekat tokoh.
+- Drum tidak lagi menyala saat dilas atau dibor.
+- Tokoh melihat titik kerjanya, bukan kamera; gestur `lihat` memandang benda shot itu; gestur `think` tidak menutupi muka.
+- Saat berpindah titik kerja yang tingginya jauh berbeda, badan mengikuti alat sehingga alat tidak menembus badan.
+- Sapuan kuas lebih pendek dan tangan bebas bertumpu di lutut.
+- Demo pemanggang: bidikan dekat untuk penampung abu dan ventilasi.
+
 ## v25 (tangan benar-benar menyentuh benda)
 - `engine/tokoh.js`: pemecah jangkauan (badan memutar, jongkok, condong, atau melangkah) supaya tangan sampai ke benda; genggaman per alat; alat diturunkan setelah selesai dipakai; aksi `dorong` dengan kedua telapak menempel pada benda yang digeser.
 - `engine/motion.js`: tangan mengikuti gagang dan jari menggenggam; gestur `angkatbahu` diperbaiki (telapak ke atas); gestur baru `sajikan`.

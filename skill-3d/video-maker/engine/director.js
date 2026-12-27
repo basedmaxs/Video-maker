@@ -1,4 +1,4 @@
-import { siapkanTokoh, gerakTokoh, dekatkan, hadapKamera, KERJA } from './tokoh.js';
+import { siapkanTokoh, gerakTokoh, dekatkan, hadapKamera, pandang, KERJA } from './tokoh.js';
 import { THREE } from './mat.js';
 import { Stage } from './stage.js';
 import { World, PROPS } from './world.js';
@@ -103,7 +103,7 @@ export class Director {
     w.items.forEach((o) => { o.userData.base = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() }; }); // keadaan dasar per shot, termasuk `place` (dulu tertahan di shot pertama dunia itu)
     // benda sementara di tangan
     sh._held = [];
-    for (const [id, h] of Object.entries(sh.hold || {})) { const p = w.people.get(id); if (!p) throw new Error('hold: bukan tokoh ' + id); const ob = PROPS[h.prop](h.opts || {}); if (h.s) ob.scale.setScalar(h.s); ob.traverse((c) => { if (c.userData.update) w.updaters.push({ obj: c, fn: c.userData.update, temp: sh }); }); if (ob.userData.update) w.updaters.push({ obj: ob, fn: ob.userData.update, temp: sh }); p.hold(h.hand || 'R', ob, h.off || [0, -.07, .03], (h.rot || [0, 0, 0]).map(rad), h.aim ?? (h.prop === 'phone' && p.aimHeld ? 'face' : undefined)); sh._held.push(ob); }
+    for (const [id, h] of Object.entries(sh.hold || {})) { const p = w.people.get(id); if (!p) throw new Error('hold: bukan tokoh ' + id); const ob = PROPS[h.prop](h.opts || {}); if (h.s) ob.scale.setScalar(h.s); ob.traverse((c) => { if (c.userData.update) w.updaters.push({ obj: c, fn: c.userData.update, temp: sh }); }); if (ob.userData.update) w.updaters.push({ obj: ob, fn: ob.userData.update, temp: sh }); ob.userData.sampai = h.sampai; p.hold(h.hand || 'R', ob, h.off || [0, -.07, .03], (h.rot || [0, 0, 0]).map(rad), h.aim ?? (h.prop === 'phone' && p.aimHeld ? 'face' : undefined)); sh._held.push(ob); }
     w.updaters = w.updaters.filter((u) => !u.temp || u.temp === sh);
     (sh.fx || []).forEach((f) => this.fx.add(f, sh.i * 13 + 1));
     // label penunjuk
@@ -175,6 +175,7 @@ export class Director {
       if (op.rock) o.rotation.z = b.r.z + Math.sin(l * 8) * rad(op.rock); if (op.shakeObj) { o.position.x = b.p.x + Math.sin(l * 60) * op.shakeObj; }
       if (op.vis === true) o.visible = l >= 0;
     }
+    for (const o of sh._held || []) o.visible = o.userData.sampai == null || lt < o.userData.sampai; // benda di tangan yang dilepas/dilempar
     // tokoh
     const talkIds = [].concat(sh.talk || []);
     for (const [id, p] of w.people) {
@@ -190,7 +191,7 @@ export class Director {
       const listen = !talk && talkIds.length > 0 && !talkIds.includes(id);
       const spec = a.segs ? { segs: a.segs, talk, talkWords, dist, look: a.look, face: a.face, listen, envAt } : { segs: [{ at: 0, clip: a.clip || 'idle', face: a.face, speed: a.speed, calm: a.calm }], talk, talkWords, dist, look: a.look, listen, envAt };
       if ((a.segs || [a]).some((g) => KERJA.has(g.clip))) { p._tunda = spec; continue; } // tangan mengikuti benda: dipasang setelah alat diposekan
-      p._tunda = null; p.apply(lt, spec);
+      const arah = pandang(w, sh, spec, lt); p._tunda = null; p.apply(lt, arah ? { ...spec, look: arah } : spec);
     }
     // kamera
     const cs = sh.cam || {}; const cam = this.stage.camera;
@@ -216,7 +217,8 @@ export class Director {
     for (const [id, p] of w.people) if (p._tunda) {
       const ikut = gerakTokoh(w, sh, id, sh.act[id], lt, rencanaKini, alatObj); const s = ikut?.jalan != null ? { ...p._tunda, dist: ikut.jalan } : p._tunda;
       if (ikut && !ikut.lepas) dekatkan(w, p, s, lt, ikut);
-      p.apply(lt, ikut && !ikut.lepas ? { ...s, ikut } : ikut?.lepas ? { ...s, segs: [{ at: 0, clip: 'idle' }] } : s);
+      const arah = ikut?.lihat || pandang(w, sh, p._tunda, lt), s2 = arah ? { ...s, look: arah } : s;
+      p.apply(lt, ikut && !ikut.lepas ? { ...s2, ikut } : ikut?.lepas ? { ...s2, segs: [{ at: 0, clip: 'idle' }] } : s2);
     }
     if (this.story.beat?.orang) hadapKamera(w, sh, lt, pos);
     for (const p of w.people.values()) if (p.aimHeld) p.aimHeld(pos);

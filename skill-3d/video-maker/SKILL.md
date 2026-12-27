@@ -67,6 +67,12 @@ Aktifkan dengan `beat: { style: 'halus', orang: true }`. Setiap shot diberi `act
 - Jangkauan diatur otomatis (`dekatkan` di `engine/tokoh.js`). Bila tangan masih tidak sampai, kecilkan `jarak` atau pindahkan `sisi`.
 - Alat baru: tambahkan titik genggam di `GENGGAM` dan arah gagang di `GAGANG`, kalau tidak telapak akan melayang di samping alat.
 
+### Periksa cerita dan keterlihatan (v26)
+- Benda yang disebut narasi harus terlihat: daging di atas bara pakai `coals` dengan `api: 0`; benda kecil pakai `cam.benda: [{ on, jarak, dekat: true }]`.
+- Keadaan benda harus masuk akal: jangan mengelas atau mengebor drum yang arangnya menyala.
+- Benda yang dilempar: `hold: { budi: { hand: 'R', prop: 'steak', sampai: 1.0 } }`, lalu `do` memunculkan benda di dunia pada detik yang sama dengan `arc.from` di posisi tangan saat itu.
+- Titik kerja diletakkan di sisi benda yang dekat tokoh, supaya alat tidak harus diangkat melewati badan.
+
 ## Kamera farming (opsional: `beat.style: 'farming'`)
 - Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).
 - **Satu kisi ketukan untuk seluruh video**: potongan hanya tiap 2 ketukan (`beat.tiap`, naikkan ke 4 bila terasa terlalu cepat), dihitung dari awal lagu. Awal shot digeser ke titik kisi yang paling sedikit memotong ucapan; `do.at` dan `sfx.at` dibulatkan ke ketukan.
