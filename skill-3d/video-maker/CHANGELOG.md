@@ -1,5 +1,12 @@
 # Perubahan
 
+## v25 (tangan benar-benar menyentuh benda)
+- `engine/tokoh.js`: pemecah jangkauan (badan memutar, jongkok, condong, atau melangkah) supaya tangan sampai ke benda; genggaman per alat; alat diturunkan setelah selesai dipakai; aksi `dorong` dengan kedua telapak menempel pada benda yang digeser.
+- `engine/motion.js`: tangan mengikuti gagang dan jari menggenggam; gestur `angkatbahu` diperbaiki (telapak ke atas); gestur baru `sajikan`.
+- `engine/actor.js`: pose klip ditulis ulang tiap bingkai (dulu kaki bisa membeku dan lengan diam kembali ke pose awal).
+- `engine/props_bbq.js`: `coil` digambar ulang (spiral menghadap kamera, batang jarum, api); gagang samping gerinda dipindah.
+- Demo pemanggang: tutup dipegang dengan dua tangan, gestur angkat bahu dikurangi, adegan jarum suhu dibuat lebih besar.
+
 ## v24 (karakter bekerja, latar sesuai cerita)
 - `engine/tokoh.js`: tokoh tampil di tiap adegan dan tangannya mengikuti benda (`pakai`, `raih`, `cat`, `tuang`); gestur baru `angkatbahu`, `lihat`, `tolak`.
 - `engine/props_rumah.js`: latar bengkel, halaman rumah, teras makan, tempat teduh, gudang drum.

@@ -132,10 +132,17 @@ export function dial(o = {}) { const g = new THREE.Group(), r = .3; g.add(sh(mes
   const needle = new THREE.Group(); needle.position.set(0, r + .05, .04); g.add(needle); needle.add(mesh(new THREE.BoxGeometry(.018, r * .85, .008), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), 0, r * .4, 0)); needle.add(mesh(new THREE.CylinderGeometry(.03, .03, .012, 8).rotateX(Math.PI / 2), M('#222')));
   const a = o.from ?? .2, b = o.to ?? .8, rate = o.rate ?? .6; animate(g, (t) => { const k = o.sweep === false ? 1 : (.5 - .5 * Math.cos(t * rate)); needle.rotation.z = -(((-130 + (a + (b - a) * k) * 260) * Math.PI) / 180) + Math.sin(t * 9) * .02; }); return g; }
 // kumparan logam (bimetal) yang memuntir mengikuti suhu: o.turns
-export function coil(o = {}) { const g = new THREE.Group(), n = o.turns ?? 4, pts = []; for (let i = 0; i <= 80; i++) { const k = i / 80, a = k * n * Math.PI * 2, r = .03 + k * .17; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
-  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .012, 5, false), spiral = sh(new THREE.Mesh(geo, M('#c4cad3', { flat: true }))); spiral.position.y = .2; g.add(spiral);
-  g.add(sh(mesh(new THREE.CylinderGeometry(.012, .012, .26, 6), M('#6a707a'), 0, .13, 0)));
-  const arrow = new THREE.Group(); arrow.position.y = .2; const pin = mesh(new THREE.BoxGeometry(.2, .01, .012), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), .12, 0, 0); arrow.add(pin); g.add(arrow);
-  animate(g, (t) => { const k = (.5 - .5 * Math.cos(t * .7)); spiral.rotation.y = k * .9; arrow.rotation.y = -k * .9; }); return g; }
+export function coil(o = {}) { const g = new THREE.Group(), n = o.turns ?? 4, R = o.r ?? .24, cy = R + .09, pts = []; for (let i = 0; i <= 120; i++) { const k = i / 120, a = k * n * Math.PI * 2 - Math.PI / 2, r = .035 + k * (R - .035); pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+  const putar = new THREE.Group(); putar.position.y = cy; g.add(putar); // bidang kumparan menghadap penonton (sumbu z), sumbu yang sama dengan jarum
+  const bahan = new THREE.MeshLambertMaterial({ color: '#c4cad3', flatShading: true }); putar.add(sh(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .016, 5, false), bahan)));
+  putar.add(mesh(new THREE.CylinderGeometry(.038, .038, .07, 10).rotateX(Math.PI / 2), M('#e0201a', { flat: true })));
+  putar.add(mesh(new THREE.BoxGeometry(.018, .075, .03), M('#e0201a', { flat: true }), 0, .05, .01)); // penanda supaya putaran sumbunya terlihat
+  g.add(sh(mesh(new THREE.BoxGeometry(.05, .07, .06), M('#2d3138', { flat: true }), 0, cy - R, 0))); // ujung luar dijepit diam
+  g.add(sh(mesh(new THREE.BoxGeometry(.04, cy - R, .04), M('#2d3138', { flat: true }), 0, (cy - R) / 2, 0)));
+  g.add(sh(mesh(new THREE.BoxGeometry(.42, .025, .18), M('#4a5058', { flat: true }), 0, .012, 0)));
+  if (o.sumbu) g.add(sh(mesh(new THREE.CylinderGeometry(.016, .016, o.sumbu, 8), M('#8a929c', { flat: true }), 0, cy + o.sumbu / 2, -.06))); // batang dari sumbu kumparan ke jarum
+  const api = []; if (o.api) for (const x of [-.14, 0, .14]) { const f = mesh(new THREE.ConeGeometry(.04, .13, 6).translate(0, .065, 0), new THREE.MeshBasicMaterial({ color: x ? '#ff8a1e' : '#ffc83a', toneMapped: false }), x, .02, .07); g.add(f); api.push(f); }
+  const dingin = new THREE.Color('#c4cad3'), panas = new THREE.Color('#e8743a');
+  animate(g, (t) => { const k = (.5 - .5 * Math.cos(t * (o.rate ?? .7))); putar.rotation.z = -k * 2.2; putar.scale.setScalar(1 - k * .09); bahan.color.copy(dingin).lerp(panas, k * .8); api.forEach((f, i) => f.scale.set(1, .6 + k * .5 + .18 * Math.sin(t * 17 + i * 2.1), 1)); }); return g; }
 
 export const BBQ = { bbq, steak, ribs, dial, coil };

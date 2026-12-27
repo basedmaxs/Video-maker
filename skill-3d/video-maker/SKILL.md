@@ -49,7 +49,7 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 
 Satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan (kata aktif menyala). Dipotong otomatis di tanda baca dan bila lebih dari 19 huruf. Tidak perlu diatur di `story.js`. Teks layar `hud` juga dibuat pendek (paling banyak 3 kata).
 
-## Karakter yang bekerja dan latar sesuai cerita (v24)
+## Karakter yang bekerja dan latar sesuai cerita (v24, v25)
 Aktifkan dengan `beat: { style: 'halus', orang: true }`. Setiap shot diberi `act` yang cocok dengan narasinya; tokoh berdiri sendiri di dekat titik kerja dan tangannya mengikuti benda.
 - `{ clip: 'pakai' }` memegang alat fisika shot itu (`cam.alat`): palu, gerinda, las, bor.
 - `{ clip: 'raih', ke: { on: 'tutup', p: [x, y, z] } }` satu atau dua tangan (`tangan: 'LR'`) menyentuh titik, mengikuti bendanya; `sampai` = detik melepas, `putar: true` = memutar kenop.
@@ -59,6 +59,13 @@ Aktifkan dengan `beat: { style: 'halus', orang: true }`. Setiap shot diberi `act
 - Tulis beberapa aksi berurutan dengan `segs: [{ at, clip, ... }]`.
 - Latar per adegan (`W.add`): `bengkel`, `pagarPapan`, `jemuran`, `potTanaman`, `mejaMakan`, `lampuGantung`, `pohonTeduh`, `terik`, `dekLantai`, `lantaiSemen`, `tumpukDrum`, `papanBahaya`. Contoh lengkap: `examples/demo-pemanggang/story.js`.
 - Wajib periksa: `render.py still` di beberapa titik per shot; tokoh tidak terpotong tepi layar, tidak menutupi titik kerja, tidak tertutup tiang atau pohon.
+
+### Tangan menyentuh benda (v25)
+- `{ clip: 'dorong', ke: { on: 'drum', p: [x, y, z] } }`: kedua telapak menempel pada titik itu dan tokoh ikut bergerak sejauh benda bergeser (mundur bila perlu). Untuk beberapa orang, beri tiap orang titik dan `sisi` sendiri.
+- Gestur `sajikan` = satu tangan terbuka mempersilakan; pakai untuk memperkenalkan hasil. `angkatbahu` cukup 1-2 kali per video.
+- Setelah tugas terakhir `pakai`, alat otomatis diturunkan ke samping pinggul; `sampai` mengatur kapan.
+- Jangkauan diatur otomatis (`dekatkan` di `engine/tokoh.js`). Bila tangan masih tidak sampai, kecilkan `jarak` atau pindahkan `sisi`.
+- Alat baru: tambahkan titik genggam di `GENGGAM` dan arah gagang di `GAGANG`, kalau tidak telapak akan melayang di samping alat.
 
 ## Kamera farming (opsional: `beat.style: 'farming'`)
 - Pakai hanya bila pengguna meminta potongan mengikuti musik: kamera fokus ke **benda**. Acuan pengguna: channel Zack D. Films (ditiru dari gaya umumnya; videonya tidak bisa diputar di sini).

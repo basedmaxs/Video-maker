@@ -125,6 +125,20 @@ export class Actor {
   }
   setEnv(tex) { if (PS2.on) return; if (!this.mats || this.envTex === tex) return; this.envTex = tex; for (const m of this.mats) { m.envMap = tex; m.needsUpdate = true; } }
   _morph(name, w) { const k = this.mk[name]; if (k && w > 0.001) this.avatar.setMorph(k, Math.min(1, w)); }
+  // mixer three.js tidak menulis ulang nilai yang sama dengan panggilan sebelumnya, padahal tulang baru saja dikembalikan ke pose diam
+  // (terjadi saat satu bingkai diposekan dua kali atau jalurnya konstan): tulis semua jalur klip langsung, hasilnya hanya bergantung pada waktu
+  _tulisPose(clip, t) {
+    let jalur = (this._jalurKlip ||= new Map()).get(clip);
+    if (!jalur) {
+      const root = this.animator.root; jalur = [];
+      for (const tr of this.animator.bind(clip, true).tracks) {
+        const u = THREE.PropertyBinding.parseTrackName(tr.name), node = u.nodeName ? THREE.PropertyBinding.findNode(root, u.nodeName) : root;
+        if (node && u.propertyIndex === undefined && node[u.propertyName]?.fromArray) jalur.push([node, u.propertyName, tr.createInterpolant()]);
+      }
+      this._jalurKlip.set(clip, jalur);
+    }
+    for (const [node, sifat, ip] of jalur) node[sifat].fromArray(ip.evaluate(t));
+  }
   apply(t, spec = {}) {
     if (!this.avatar) return;
     const segs = spec.segs || [{ at: 0, clip: spec.clip || 'idle', face: spec.face }];
@@ -139,8 +153,9 @@ export class Actor {
     this.action.time = info.loop !== false ? ((tc % dur) + dur) % dur : Math.min(dur - 1e-3, tc);
     // semua tulang kembali ke pose diam sebelum klip dipasang: tulang yang tidak punya jalur di klip tidak ditimpa mixer, sehingga koreksi motion.js (crouch, lean, twist, IK) akan menumpuk antar bingkai (tokoh perlahan tenggelam saat video dirender berurutan)
     for (const [b, p, q, sc] of this._rest) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(sc); }
-    this.animator.update(0);
+    this.animator.update(0); this._tulisPose(clip, this.action.time);
     this._spec = spec; this._overlay(name, t - cur.at, cur);
+    if (spec.coba) return; // percobaan jangkauan (tokoh.js): badan saja, wajah dipasang di panggilan terakhir
     // wajah hidup (engine/face.js): ekspresi meluruh antar-segmen, kedip acak, lip-sync ejaan, alis/anggukan pada kata penting
     this.face.snapshot();
     const fCur = cur.face || spec.face || 'neutral', fPrev = i > 0 ? (segs[i - 1].face || spec.face || 'neutral') : fCur;

@@ -73,6 +73,7 @@ export const ACTIONS = {
   carrytray: { period: 1, tool: 'tray', moves: true, frames: [[0, { c: [0, 1.06, .38], lean: -3, crouch: 0 }], [1, { c: [0, 1.06, .38], lean: -3, crouch: 0 }]], sides: true },
   carrysack: { period: 1, tool: 'sack', moves: true, frames: [[0, { c: [-.18, 1.5, -.16], R: [-.22, 1.64, -.02], lean: 6, crouch: 0 }], [1, { c: [-.18, 1.5, -.16], R: [-.22, 1.64, -.02], lean: 6, crouch: 0 }]] },
   push: { period: 1, moves: true, frames: [[0, { R: [-.22, 1.02, .6], L: [.22, 1.02, .6], lean: 18, crouch: 0 }], [1, { R: [-.22, 1.02, .6], L: [.22, 1.02, .6], lean: 18, crouch: 0 }]] },
+  dorong: { period: 1, moves: true, frames: [[0, {}], [1, {}]] }, // pose lengan dan badan dari tokoh.js (menempel pada benda)
   lift: { period: 3.4, tool: 'box', sides: true, frames: [
     [0, { c: [0, .3, .42], lean: 42, crouch: .5 }], [.28, { c: [0, .3, .42], lean: 42, crouch: .5 }], [.62, { c: [0, 1.05, .38], lean: -3, crouch: 0 }], [.86, { c: [0, 1.05, .38], lean: -3, crouch: 0 }], [1, { c: [0, .3, .42], lean: 42, crouch: .5 }]] },
   fish: { period: 4, tool: 'rod', grips: { R: .12, L: .5 }, line: [0, 0, 3.4], frames: [
@@ -96,8 +97,10 @@ export const ACTIONS = {
     [0, { R: [-.38, 1.62, .15], L: [.36, .95, .2], crouch: .07, twist: 14, lean: 2 }], [.25, { R: [-.4, 1.3, .2], L: [.4, 1.3, .2], crouch: 0, twist: 0, lean: 0 }],
     [.5, { R: [-.36, .95, .2], L: [.38, 1.62, .15], crouch: .07, twist: -14, lean: 2 }], [.75, { R: [-.4, 1.3, .2], L: [.4, 1.3, .2], crouch: 0, twist: 0, lean: 0 }], [1, { R: [-.38, 1.62, .15], L: [.36, .95, .2], crouch: .07, twist: 14, lean: 2 }]] },
   pakai: { period: 1, frames: [[0, {}], [1, {}]] }, raih: { period: 1, frames: [[0, {}], [1, {}]] }, cat: { period: 1, frames: [[0, {}], [1, {}]] }, tuang: { period: 1, frames: [[0, {}], [1, {}]] },
-  angkatbahu: { period: 2.2, frames: [
-    [0, { R: [-.3, 1.0, .12], L: [.3, 1.0, .12], lean: 2 }], [.35, { R: [-.5, 1.22, .28], L: [.5, 1.22, .28], lean: -3 }], [.7, { R: [-.5, 1.22, .28], L: [.5, 1.22, .28], lean: -3 }], [1, { R: [-.3, 1.0, .12], L: [.3, 1.0, .12], lean: 2 }]] },
+  angkatbahu: { period: 2.2, bahu: 15, telapak: true, frames: [ // siku menempel di rusuk, lengan bawah ke depan, telapak ke atas, bahu naik
+    [0, { R: [-.3, 1.04, .22], L: [.3, 1.04, .22], lean: 0, crouch: 0 }], [.3, { R: [-.38, 1.14, .24], L: [.38, 1.14, .24], lean: -3, crouch: 0 }], [.75, { R: [-.38, 1.14, .24], L: [.38, 1.14, .24], lean: -3, crouch: 0 }], [1, { R: [-.3, 1.04, .22], L: [.3, 1.04, .22], lean: 0, crouch: 0 }]] },
+  sajikan: { period: 2.6, telapak: true, frames: [ // satu tangan terbuka menunjukkan hasil kerja
+    [0, { R: [-.46, 1.14, .32], lean: 2, crouch: 0 }], [.5, { R: [-.52, 1.18, .34], lean: 0, crouch: 0 }], [1, { R: [-.46, 1.14, .32], lean: 2, crouch: 0 }]] },
   lihat: { period: 2.6, frames: [
     [0, { R: [-.22, .78, .3], L: [.22, .78, .3], lean: 24, crouch: .14, twist: 3 }], [.5, { R: [-.22, .76, .32], L: [.22, .76, .32], lean: 30, crouch: .17, twist: -3 }], [1, { R: [-.22, .78, .3], L: [.22, .78, .3], lean: 24, crouch: .14, twist: 3 }]] },
   tolak: { period: 1.1, frames: [
@@ -122,6 +125,27 @@ function curahkan(mot, c, root) {
     const r = .018 + acak(i, 4) * .022; _cq.setFromEuler(new THREE.Euler(i, i * 2.1 + u * 4, 0)); _cm.compose(root.worldToLocal(p), _cq, _cs.set(r, r * .7, r)); m.setMatrixAt(n++, _cm);
   }
   m.count = n; m.visible = true; m.instanceMatrix.needsUpdate = true;
+}
+
+// genggaman: pergelangan mundur dari gagang, telapak diputar supaya gagang melintang di dalamnya, jari menekuk melingkarinya.
+// g = { a: arah gagang (kelingking -> ibu jari, dunia), pn: arah hadap telapak (opsional), kuat: 0..1 }
+function bingkaiTangan(g, h, lengan) {
+  const a = g.a.clone().normalize(); let f, pn = g.pn ? g.pn.clone().addScaledVector(a, -g.pn.dot(a)) : null;
+  if (pn && pn.lengthSq() > .04) { pn.normalize(); f = h === 'R' ? pn.clone().cross(a) : a.clone().cross(pn); }
+  else { f = lengan.clone().addScaledVector(a, -lengan.dot(a)); if (f.lengthSq() < 1e-4) f.set(0, -1, 0).addScaledVector(a, a.y); f.normalize(); pn = h === 'R' ? a.clone().cross(f) : f.clone().cross(a); }
+  return { a, f: f.normalize(), pn };
+}
+function putarTangan(B, h, hand, F, kuat) {
+  const n = (s) => B('Bip01 ' + h + ' ' + s), tengah = n('Finger2'), telunjuk = n('Finger1'), kelingking = n('Finger4') || n('Finger3'); if (!tengah || !telunjuk || !kelingking) return;
+  hand.updateWorldMatrix(true, true);
+  const p0 = hand.getWorldPosition(new V()), f = tengah.getWorldPosition(new V()).sub(p0).normalize();
+  const a = telunjuk.getWorldPosition(new V()).sub(kelingking.getWorldPosition(new V())); a.addScaledVector(f, -a.dot(f)).normalize();
+  const basis = (x, y) => new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+  const putar = basis(F.f, F.a).multiply(basis(f, a).invert()), dunia = putar.multiply(hand.getWorldQuaternion(new Q()));
+  hand.quaternion.copy(hand.parent.getWorldQuaternion(new Q()).invert().multiply(dunia)); hand.updateMatrixWorld(true);
+  const poros = F.f.clone().cross(F.pn).normalize(); // memutar jari ke arah telapak
+  for (const jari of ['Finger1', 'Finger2', 'Finger3', 'Finger4']) [['', 48], ['1', 62], ['2', 45]].forEach(([r, d]) => { const b = n(jari + r); if (b) rotW(b, poros, rad(d) * kuat); });
+  [['', 14], ['1', 22], ['2', 24]].forEach(([r, d]) => { const b = n('Finger0' + r); if (b) rotW(b, poros, rad(d) * kuat); });
 }
 
 export class Motion {
@@ -163,12 +187,14 @@ export class Motion {
     const lean = rad((k.lean || 0) * ramp), twist = rad((k.twist || 0) * ramp);
     if (lean) { rotW(rb.sp, left_, lean * .3); rotW(rb.s1, left_, lean * .35); rotW(rb.s2, left_, lean * .35); }
     if (twist) { rotW(rb.sp, up_, twist * .3); rotW(rb.s1, up_, twist * .35); rotW(rb.s2, up_, twist * .35); }
+    if (A.bahu) for (const [h, sd] of [['L', 1], ['R', -1]]) { const b = B('Bip01 ' + h + ' Clavicle'); if (b) rotW(b, fwd_, sd * rad(A.bahu) * ramp); }
     // --- alat + target tangan
     const tgt = { R: null, L: null }; let tool = null, topeng = null;
     if (ikut) {
       tgt.R = ikut.R ? ikut.R.clone() : null; tgt.L = ikut.L ? ikut.L.clone() : null;
       if (ikut.topeng) { // perisai las di tangan kiri, di depan wajah
         const kepala = B('Bip01 Head'); const h = (kepala ? kepala.getWorldPosition(new V()) : rp.clone().add(new V(0, 1.6 * s, 0))).addScaledVector(fwd_, .2 * s).add(up_.clone().multiplyScalar(.03));
+        if (ikut.turun && ikut.perisaiTurun) h.lerp(ikut.perisaiTurun.clone().add(up_.clone().multiplyScalar(.17 * s)), ikut.turun);
         topeng = h; tgt.L = h.clone().add(up_.clone().multiplyScalar(-.17 * s));
       }
     } else if (A.tool) {
@@ -186,7 +212,16 @@ export class Motion {
     } else { if (k.L) tgt.L = W(k.L); if (k.R) tgt.R = W(k.R); }
     // blend masuk dari pose klip
     for (const h of ['R', 'L']) if (tgt[h]) tgt[h] = clipHand[h].clone().lerp(tgt[h], ramp);
-    for (const h of ['R', 'L']) if (tgt[h]) { const sd = h === 'L' ? 1 : -1; const pole = left_.clone().multiplyScalar(sd * .7).add(up_.clone().multiplyScalar(-1)).add(fwd_.clone().multiplyScalar(-.25)); ik2(up[h], fore[h], hand[h], tgt[h], pole); }
+    for (const h of ['R', 'L']) if (tgt[h]) {
+      const sd = h === 'L' ? 1 : -1; const pole = left_.clone().multiplyScalar(sd * (A.telapak ? .25 : .7)).add(up_.clone().multiplyScalar(-1)).add(fwd_.clone().multiplyScalar(-.25)); ik2(up[h], fore[h], hand[h], tgt[h], pole);
+      let G = ikut?.genggam?.[h]; if (!ikut && A.telapak) G = { a: left_.clone().multiplyScalar(sd), pn: up_.clone(), kuat: .12, mundur: 0 }; if (h === 'L' && topeng) G = { a: up_.clone(), pn: left_.clone().negate(), kuat: 1 };
+      if (G) {
+        const lengan = hand[h].getWorldPosition(new V()).sub(fore[h].getWorldPosition(new V())).normalize(), F = bingkaiTangan(G, h, lengan);
+        tgt[h] = tgt[h].clone().addScaledVector(F.f, -(G.mundur ?? .072) * s).addScaledVector(F.pn, -.026 * s); ik2(up[h], fore[h], hand[h], tgt[h], pole);
+        putarTangan(B, h, hand[h], F, G.kuat ?? 1);
+      }
+    }
+    act._galat = {}; if (ikut) for (const h of ['R', 'L']) if (tgt[h]) act._galat[h] = hand[h].getWorldPosition(new V()).distanceTo(tgt[h]);
     // pasang alat
     this.hideAll();
     if (ikut) {

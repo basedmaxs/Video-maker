@@ -1,4 +1,4 @@
-import { siapkanTokoh, gerakTokoh, hadapKamera, KERJA } from './tokoh.js';
+import { siapkanTokoh, gerakTokoh, dekatkan, hadapKamera, KERJA } from './tokoh.js';
 import { THREE } from './mat.js';
 import { Stage } from './stage.js';
 import { World, PROPS } from './world.js';
@@ -214,7 +214,8 @@ export class Director {
     const { target, pos } = halus ? bingkaiHalus(cam, w, this._jalur.kunci, halus, sh, t, this.W / this.H, this.halus) : farm ? bingkaiFarm(cam, w, farm, sh, t, this.W / this.H, this.farm) : bingkaiNarator(cam, w, spec, sorot, uu, t, this.W / this.H);
     const rencanaKini = halus || farm, alatObj = rencanaKini?.alat ? w._alat?.[rencanaKini.alat.kind] : null;
     for (const [id, p] of w.people) if (p._tunda) {
-      const ikut = gerakTokoh(w, sh, id, sh.act[id], lt, rencanaKini, alatObj); const s = p._tunda;
+      const ikut = gerakTokoh(w, sh, id, sh.act[id], lt, rencanaKini, alatObj); const s = ikut?.jalan != null ? { ...p._tunda, dist: ikut.jalan } : p._tunda;
+      if (ikut && !ikut.lepas) dekatkan(w, p, s, lt, ikut);
       p.apply(lt, ikut && !ikut.lepas ? { ...s, ikut } : ikut?.lepas ? { ...s, segs: [{ at: 0, clip: 'idle' }] } : s);
     }
     if (this.story.beat?.orang) hadapKamera(w, sh, lt, pos);

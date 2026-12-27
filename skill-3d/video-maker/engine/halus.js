@@ -49,7 +49,7 @@ function muatTokoh(sh, c, dims, az, el, d, aspect, bobot, lt, alat) {
   return { c: t, az, d: jarak };
 }
 // tokoh berpindah tempat di pergantian shot: kamera harus memotong, bukan meluncur (meluncur memperlihatkan tokoh meloncat)
-const pindahTokoh = (a, b) => Object.values(b.act || {}).some((x) => x?.clip === 'push') /* benda didorong: kamera harus sudah di tempatnya, bukan mengejar */ || (b._tokoh || []).some((o) => { const d = (a._tokoh || []).find((x) => x.id === o.id); if (!d) return true; const akhir = d.kerja?.length ? d.kerja[d.kerja.length - 1].pos : d.pos; return Math.hypot(akhir.x - o.pos.x, akhir.z - o.pos.z) > .25; });
+const pindahTokoh = (a, b) => Object.values(b.act || {}).some((x) => x?.clip === 'push' || x?.segs?.some((s) => s.clip === 'dorong')) /* benda didorong: kamera harus sudah di tempatnya, bukan mengejar */ || (b._tokoh || []).some((o) => { const d = (a._tokoh || []).find((x) => x.id === o.id); if (!d) return true; const akhir = d.kerja?.length ? d.kerja[d.kerja.length - 1].pos : d.pos; return Math.hypot(akhir.x - o.pos.x, akhir.z - o.pos.z) > .25; });
 const lunak = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 // pergeseran benda yang dipindah `do.move`, pada waktu lt di dalam shot
