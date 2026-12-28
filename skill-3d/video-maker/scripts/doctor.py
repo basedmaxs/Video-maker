@@ -10,6 +10,9 @@ for m in ['numpy', 'scipy', 'PIL', 'playwright']:
     try: __import__(m); chk('python ' + m, True)
     except Exception: chk('python ' + m, False, 'pip install ' + {'PIL': 'pillow'}.get(m, m) + ' --break-system-packages')
 try:
+    from earshot.sounds import registry; chk('earshot (efek suara)', True)
+except Exception: chk('earshot (efek suara)', False, 'pip install --break-system-packages "earshot @ git+https://github.com/Leonxlnx/earshot@613c86743cc912c1dbbbf7a8c54ac472184b5b05" (jangan dari PyPI)')
+try:
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg = b.new_page()

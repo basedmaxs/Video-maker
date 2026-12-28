@@ -88,4 +88,4 @@ Di dalam fungsi dunia `(W) => {...}`: `W.dress(preset, o)` (pantai|hutan|gurun; 
 * `labels:[{ on:id|[x,y,z], part, text, dy:1.5, at:detik, until, style:'red'|'blue'|'green' }]` — papan penunjuk menempel pada benda (untuk **menjelaskan istilah**).
 * `hud:[{ text, pos:'top'|'center'|'big', at, until }]` — teks besar di layar (angka, "MENCARI...").
 * `fx:[{ type, at:[x,y,z], r, h, n, w, h0, rate, follow:false }]`, `type`: `rain snow dust sparks confetti money bubbles smoke embers`. Hujan/salju/debu mengikuti kamera kecuali `follow:false`.
-* `sfx:['pop', {n:'ding', at:.3, vol:.8}]` — pilihan: pop whoosh boom ding ting tick camera alarm siren cash zap sparkle swoosh_up thud blip bubble laugh_pop. (Whoosh tiap pergantian shot otomatis.)
+* `sfx:['pop', {n:'ding', at:.3, vol:.8}]` — pilihan: pop whoosh boom ding ting tick camera alarm siren cash zap sparkle swoosh_up thud blip bubble laugh_pop. ID earshot apa pun juga boleh (`door/creak`). Desain suara lengkap ditaruh di `audio.json` (lihat SKILL.md). Whoosh tiap pergantian shot otomatis hanya bila tidak ada `audio.json`.

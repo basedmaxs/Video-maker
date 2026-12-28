@@ -1,6 +1,6 @@
 ---
 name: video-maker
-description: Buat video animasi 3D low-poly vertikal 9:16 (YouTube Shorts / TikTok / Reels) bergaya cerita-penjelas ala kanal "Kira" - tokoh 3D semi-realistis modern (Microsoft Rocketbox: 115 manusia + 25 hewan berangka, bahan PBR, cahaya potret) dengan ekspresi wajah & sinkron bibir, dunia 3D low-poly, satu shot kamera dinamis per frasa narasi, teks piksel di tengah layar, label penjelas, efek, musik & SFX buatan kode. Masukannya naskah + rekaman suara pengguna; keluarannya MP4 1080x1920. Gunakan saat pengguna minta video animasi 3D, video penjelas/explainer, cerita animasi, shorts dari naskah, "buat video seperti ini", animasi dari voiceover/suara saya, atau memperbaiki hasil animasi yang jelek/sulit dimengerti.
+description: Buat video animasi 3D low-poly vertikal 9:16 (YouTube Shorts / TikTok / Reels) bergaya cerita-penjelas ala kanal "Kira" - tokoh 3D semi-realistis modern (Microsoft Rocketbox: 115 manusia + 25 hewan berangka, bahan PBR, cahaya potret) dengan ekspresi wajah & sinkron bibir, dunia 3D low-poly, satu shot kamera dinamis per frasa narasi, teks piksel di tengah layar, label penjelas, efek, musik mengikuti cerita dan SFX dari earshot (tanpa kredit). Masukannya naskah + rekaman suara pengguna; keluarannya MP4 1080x1920. Gunakan saat pengguna minta video animasi 3D, video penjelas/explainer, cerita animasi, shorts dari naskah, "buat video seperti ini", animasi dari voiceover/suara saya, atau memperbaiki hasil animasi yang jelek/sulit dimengerti.
 ---
 
 # video-maker (v10) — video penjelas 3D, satu gambar untuk setiap frasa
@@ -147,6 +147,16 @@ Pola untuk "simulasi bertahan hidup / membangun / eksperimen": tokoh **melakukan
 - Malam hari tetap terang (`night` sudah dikoreksi). Interior: `setSky('indoor')` atau `ground('wood')` + `room`.
 - Bahasa: teks mengikuti naskah (Indonesia/Inggris); font piksel mendukung huruf Latin dasar (tanpa aksen khusus).
 - Jangan menaruh tokoh nyata/figur publik atau merek berhak cipta; gunakan tokoh generik.
+
+## Suara mengikuti cerita (v27)
+- Efek suara berasal dari **earshot** (MIT, hasil suaranya bebas dipakai tanpa kredit). Pasang sekali: `pip install --break-system-packages "earshot @ git+https://github.com/Leonxlnx/earshot@613c86743cc912c1dbbbf7a8c54ac472184b5b05"`. **Jangan** `pip install earshot`: paket PyPI itu proyek lain. Panggilan pertama agak lama (kompilasi numba).
+- Tulis `P/audio.json` untuk tiap video (contoh: `examples/demo-pemanggang/audio.json`, format di atas `scripts/audio.py`):
+  - `musik`: per shot pilih suasana `buka kerja masalah misteri berat teliti panas dingin selesai peringatan`; `lapis` 1–5 dinaikkan seiring benda makin lengkap; `"cap"` untuk momen berhasil ("Itulah ...").
+  - `efek`: satu bunyi untuk tiap kejadian yang **terlihat** (lempar, memantul, tumpah, terbakar, diseret, roda, langkah), waktunya diambil dari `do`/`act` shot itu. Cari bunyi: `earshot sounds --search KATA`.
+  - `ambien`: latar per tempat (burung, jangkrik, kota jauh), pelan.
+- Bunyi alat (palu, gerinda, las, bor) tetap otomatis dari simulasi (`alat_sfx`). Las disusun dari bahan earshot karena katalognya tidak punya las. earshot tidak membuat musik; musik disusun `scripts/musik.py` dengan instrumen earshot.
+- Tanpa `audio.json`: satu suasana sesuai `--mood` + whoosh tiap potongan.
+- Ukur imbangan dengan `--stem` (`build/stem_musik.wav`, `stem_efek.wav`). Asisten tidak bisa mendengar: katakan itu kepada pengguna dan minta mereka mendengarkan.
 
 ## Isi skill
 `engine/` mesin 3D (browser) · `lib/` three.js + Rocketbox loader · `assets/` avatar, hewan, klip gerak, model Kenney, font · `scripts/` doctor, init_project, align, render, audio, fetch_assets ·

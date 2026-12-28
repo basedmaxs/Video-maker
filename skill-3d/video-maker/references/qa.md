@@ -28,7 +28,7 @@ python3 scripts/render.py timeline PROYEK
 python3 scripts/audio.py PROYEK --voice PROYEK/suara.mp3 --mood curious     # mood: curious playful tense mystery epic chill
 python3 scripts/render.py stitch PROYEK --w 720 --audio PROYEK/build/mix.wav --out PROYEK/video.mp4
 ```
-Suara Anda -3 dB, musik otomatis menurun saat bicara (ducking), efek `sfx` + whoosh tiap potongan, normalisasi -15 LUFS.
+Narasi di depan; musik dan latar otomatis menurun saat bicara (ducking); efek dari earshot menurut `PROYEK/audio.json`, `sfx` shot, dan `alat_sfx`; kekerasan akhir -15 LUFS dengan satu penguatan tetap.
 
 ## Masalah umum
 | Gejala | Penyebab / solusi |

@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 AIR = {'cloudProp', 'balloon', 'helicopter', 'gull', 'fireflies', 'bird', 'rocket', 'moneyPile', 'coin', 'heart', 'arrow3d', 'megaphone', 'magnifier', 'envelope', 'paper', 'papers', 'paperclip', 'phone', 'bigphone', 'frame', 'clockWall', 'led', 'sign', 'banner', 'billboard', 'curtain', 'window', 'lamp', 'vent', 'outlet', 'whiteboard', 'tv', 'packet', 'waves', 'cable', 'shelf', 'hole', 'sea', 'tufts', 'fish', 'duck', 'snail', 'mouse', 'key', 'trophy', 'gift', 'led', 'stairs', 'ladder'}
 
 # bendera yang disengaja (benda memang menancap di air/tanah, sangat besar, atau memanjang dari titik asal)
-EXPECT = {'bbq': ['MELAYANG'], 'hill': 'TERKUBUR', 'pier': 'TERKUBUR', 'beach': 'TERKUBUR', 'dock': 'TERKUBUR,GESER', 'sea': 'UKURAN', 'road': 'UKURAN', 'fence2': 'GESER', 'mountain': 'TERKUBUR'}
+EXPECT = {'bbq': 'MELAYANG', 'hill': 'TERKUBUR', 'pier': 'TERKUBUR', 'beach': 'TERKUBUR', 'dock': 'TERKUBUR,GESER', 'sea': 'UKURAN', 'road': 'UKURAN', 'fence2': 'GESER', 'mountain': 'TERKUBUR'}
 
 JS = r"""
 async (only) => {

@@ -1,5 +1,12 @@
 # Perubahan
 
+## v27 (suara earshot, musik mengikuti cerita)
+- Efek suara lama (sintesis numpy) diganti **earshot** (`scripts/bunyi.py`); nama lama (`pop`, `whoosh`, `palu`, dst.) tetap berlaku.
+- `scripts/musik.py`: musik baru berinstrumen earshot dengan suasana per adegan, tema yang berulang, lapisan bertambah seiring pemanggang dirakit, nada "berhasil", dan penutup peringatan.
+- `PROYEK/audio.json`: desain suara per shot (musik, efek kejadian, latar tempat).
+- Campuran: 48 kHz, motor gerinda/bor terdengar di antara sentuhan, kekerasan akhir tanpa normalisasi yang memompa.
+- `doctor.py` memeriksa earshot; `props_check.py` tidak lagi galat pada pengecualian `bbq`.
+
 ## v26 (kesalahan cerita dan benda yang tidak terlihat)
 - Steik lemparan dipegang di tangan sampai dilepas (`hold` dengan `sampai`), lalu memantul di drum.
 - `coals` punya `api` (0 = bara tanpa lidah api); steik gosong dengan abu dan daging di jeruji sekarang terlihat.
