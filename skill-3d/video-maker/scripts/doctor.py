@@ -30,4 +30,8 @@ try:  # semua benda harus lolos pemeriksa (alas, skala, UV, warna, nama ganda)
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'props_check.py'), '--quiet'], capture_output=True, text=True, timeout=180)
     chk('benda (props_check)', r.returncode == 0, 'jalankan scripts/props_check.py:\n' + r.stdout[-600:])
 except Exception as e: chk('benda (props_check)', False, str(e)[:120])
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import align_ai, onnxruntime
+    print(('OK    model waktu kata' if align_ai.folder_model() else 'CATATAN model waktu kata belum ada -> python3 scripts/align.py --unduh-model (tanpa ini caption bisa delay)'))
+except Exception: print('CATATAN onnxruntime belum ada -> pip install onnxruntime --break-system-packages')
 print('\nSiap.' if ok else '\nAda yang kurang, perbaiki dulu.'); sys.exit(0 if ok else 1)

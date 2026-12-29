@@ -1,5 +1,10 @@
 # Perubahan
 
+## v28 (caption tidak delay)
+- Penyebab: waktu kata diperkirakan dari jeda napas; pada demo pemanggang jeda salah pasang sehingga caption dan pergantian adegan terlambat sampai 2,3 detik (detik 7-56).
+- `scripts/align_ai.py`: waktu tiap kata kini diukur dari rekaman (forced alignment CTC, Omnilingual ASR, CPU). `align.py --unduh-model` mengambil model sekali; tanpa model tercetak peringatan.
+- Demo pemanggang: `words.json` diukur ulang, render ulang, dua bunyi/gerak disesuaikan dengan lama shot baru.
+
 ## v27 (suara earshot, musik mengikuti cerita)
 - Efek suara lama (sintesis numpy) diganti **earshot** (`scripts/bunyi.py`); nama lama (`pop`, `whoosh`, `palu`, dst.) tetap berlaku.
 - `scripts/musik.py`: musik baru berinstrumen earshot dengan suasana per adegan, tema yang berulang, lapisan bertambah seiring pemanggang dirakit, nada "berhasil", dan penutup peringatan.
