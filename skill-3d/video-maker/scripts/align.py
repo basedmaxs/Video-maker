@@ -5,8 +5,8 @@
   python3 align.py proyek/story.js --estimate -o proyek/words.json      # tanpa suara (perkiraan)
   python3 align.py proyek/story.js suara.mp3 --srt subtitle.srt         # pakai subtitle (SRT) dari CapCut/Whisper
 
-Cara kerja: bila model pengenal suara sudah diunduh (python3 align.py --unduh-model), tiap kata DIUKUR
-dari rekaman (align_ai.py). Tanpa model, waktu hanya DIPERKIRAKAN dari jeda napas dan jumlah suku kata,
+Cara kerja: tiap kata DIUKUR dari rekaman dengan model pengenal suara (align_ai.py), yang diunduh
+otomatis dari GitHub saat pertama dipakai. Bila unduhan gagal atau memakai --tanpa-model, waktu hanya DIPERKIRAKAN dari jeda napas dan jumlah suku kata,
 dan bisa meleset sampai lebih dari setengah detik (caption terlihat delay).
 """
 import sys, os, re, json, subprocess, argparse, wave
@@ -153,13 +153,17 @@ if __name__ == '__main__':
         words = estimate(toks, se, a.rate) if toks else []; print('Mode PERKIRAAN (tanpa suara). Durasi ~%.1fs' % (words[-1]['e'] if words else 0))
     else:
         model = None if a.tanpa_model else align_ai.folder_model()
+        if not model and not a.tanpa_model:  # unduh sekali dari GitHub
+            print('Model waktu kata belum ada, mengunduh dari GitHub (sekali saja, +-290 MB)...', flush=True)
+            try: align_ai.unduh(); model = align_ai.folder_model()
+            except Exception as e: print('Unduhan gagal:', e)
         if model:
             x16, sr16 = read_audio(a.audio); db, hop = envelope(x16, sr16)
             words = align_ai.selaraskan(toks, x16, model, db, hop, speech_gaps(db, hop)[2])
             ragu = [f"{w['w']}@{w['s']:.1f}s" for w in words if w.get('p', 0) < .4]
             print('Diukur dari rekaman: %d kata, %d perlu dicek%s' % (len(words), len(ragu), (': ' + ', '.join(ragu)) if ragu else ''))
         else:
-            words, info = align(toks, se, a.audio); print('PERINGATAN: waktu kata hanya PERKIRAAN (jeda cocok %d/%d). Caption bisa delay; jalankan align.py --unduh-model.' % (info[2], info[3]))
+            words, info = align(toks, se, a.audio); print('PERINGATAN: waktu kata hanya PERKIRAAN (jeda cocok %d/%d). Caption bisa delay; cek koneksi ke github.com lalu jalankan lagi.' % (info[2], info[3]))
         # selubung amplitudo suara (untuk lip-sync yang mengikuti suku kata asli): env.json di sebelah words.json
         x, sr = read_audio(a.audio); h = int(sr * .02); n = len(x) // h; rms = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(axis=1) + 1e-12)
         rms = np.convolve(rms, np.ones(3) / 3, mode='same'); rms = rms / (np.percentile(rms, 95) + 1e-9)

@@ -32,6 +32,6 @@ try:  # semua benda harus lolos pemeriksa (alas, skala, UV, warna, nama ganda)
 except Exception as e: chk('benda (props_check)', False, str(e)[:120])
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import align_ai, onnxruntime
-    print(('OK    model waktu kata' if align_ai.folder_model() else 'CATATAN model waktu kata belum ada -> python3 scripts/align.py --unduh-model (tanpa ini caption bisa delay)'))
+    print(('OK    model waktu kata' if align_ai.folder_model() else 'CATATAN model waktu kata belum ada -> diunduh otomatis oleh align.py (+-290 MB dari GitHub)'))
 except Exception: print('CATATAN onnxruntime belum ada -> pip install onnxruntime --break-system-packages')
 print('\nSiap.' if ok else '\nAda yang kurang, perbaiki dulu.'); sys.exit(0 if ok else 1)

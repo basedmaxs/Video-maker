@@ -1,5 +1,8 @@
 # Perubahan
 
+## v29 (model diunduh otomatis)
+- `align.py` mengunduh sendiri model pengenal suara dari GitHub bila belum ada, dan memeriksa sidik SHA-256 arsipnya. Diuji dari folder kosong.
+
 ## v28 (caption tidak delay)
 - Penyebab: waktu kata diperkirakan dari jeda napas; pada demo pemanggang jeda salah pasang sehingga caption dan pergantian adegan terlambat sampai 2,3 detik (detik 7-56).
 - `scripts/align_ai.py`: waktu tiap kata kini diukur dari rekaman (forced alignment CTC, Omnilingual ASR, CPU). `align.py --unduh-model` mengambil model sekali; tanpa model tercetak peringatan.

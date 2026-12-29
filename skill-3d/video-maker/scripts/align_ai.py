@@ -2,11 +2,12 @@
 Omnilingual ASR (Meta, 300M CTC int8, lewat rilis GitHub sherpa-onnx). Jalan di CPU, butuh onnxruntime.
 Dipakai oleh align.py. Model (~290 MB unduhan) diambil sekali:  python3 align.py --unduh-model
 """
-import os, re, subprocess, sys, tarfile
+import hashlib, os, re, subprocess, sys, tarfile
 import numpy as np
 
 NAMA = 'sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12'
 URL = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/' + NAMA + '.tar.bz2'
+SHA256 = 'cdcd0559c7c73efed54209a926e321afc914d046c5fdbf3665f00dc78180e5ed'  # arsip yang sudah diuji
 FRAME = .02
 
 def folder_model():
@@ -17,6 +18,10 @@ def folder_model():
 def unduh():
     d = os.path.join(os.path.expanduser('~'), '.cache', 'video-maker'); os.makedirs(d, exist_ok=True); f = os.path.join(d, 'asr.tar.bz2')
     subprocess.run(['curl', '-fL', '--retry', '3', '-o', f, URL], check=True)
+    h = hashlib.sha256()
+    with open(f, 'rb') as g:
+        for b in iter(lambda: g.read(1 << 20), b''): h.update(b)
+    if h.hexdigest() != SHA256: os.remove(f); raise RuntimeError('isi unduhan model tidak cocok dengan sidik yang diharapkan')
     with tarfile.open(f) as t: t.extractall(d, filter='data')
     os.remove(f); print('model ada di', os.path.join(d, NAMA))
 
