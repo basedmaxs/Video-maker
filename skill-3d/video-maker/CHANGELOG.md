@@ -1,5 +1,12 @@
 # Perubahan
 
+## v30 (kamera lebih dekat, gambar menjelaskan narasi)
+- Kamera halus mengisi bingkai lebih penuh; sasaran `cam.benda` bisa diberi `t`, `pas`, dan `cam.jeda`.
+- Teks layar memakai Lilita One yang lebih besar: huruf U tidak lagi terbaca V, kata belum diucapkan tidak lagi pudar.
+- Demo pemanggang: abu menimbun arang dan api padam, engsel dari dekat, bekas seretan, silang merah saat drum terlarang disebut, bidikan roda dan piring.
+- Aksi baru `padam` dan `ulur`; bagian `ashheap` `drag` `cross` `chemlabel` `spill`; daun engsel ikut tutup; `vis:false` kini menghormati `at`.
+- Tangan tidak melayang: bahu ikut menjulur (galat terbesar turun dari 7 cm ke di bawah 1,2 cm).
+
 ## v29 (model diunduh otomatis)
 - `align.py` mengunduh sendiri model pengenal suara dari GitHub bila belum ada, dan memeriksa sidik SHA-256 arsipnya. Diuji dari folder kosong.
 

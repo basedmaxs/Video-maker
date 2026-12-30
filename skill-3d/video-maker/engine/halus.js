@@ -6,6 +6,7 @@ import { subjectInfo } from './camera.js';
 import { gerakAlat, ukur, terangi } from './farming.js';
 import { clamp, lerp, rad, noise1 } from './util.js';
 
+const RAPAT = { x: 1.02, y: .74, d: .86 }; // seberapa penuh subjek mengisi bingkai (v30: lebih dekat)
 const FOV = 50, AWAL = .35, LUNCUR = 1.3, JEDA = 2.0, JAUH = 2.5;
 const putar = (a, b) => ((b - a + 540) % 360) - 180; // selisih sudut terpendek
 const azimut = (x, z) => Math.atan2(x, z) * 180 / Math.PI;
@@ -43,9 +44,9 @@ function muatTokoh(sh, c, dims, az, el, d, aspect, bobot, lt, alat) {
   const tengah = new THREE.Box3().setFromPoints(titik.concat(badanT)).getCenter(new THREE.Vector3());
   const t = c.clone().lerp(tengah, bobot);
   const a = rad(az), l = rad(el), f = new THREE.Vector3(-Math.sin(a) * Math.cos(l), -Math.sin(l), -Math.cos(a) * Math.cos(l)), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f);
-  const th = Math.tan(rad(FOV) / 2), tx = th * aspect * .9, ty = th * .6; let perlu = 0;
+  const th = Math.tan(rad(FOV) / 2), tx = th * aspect * RAPAT.x, ty = th * RAPAT.y; let perlu = 0;
   for (const p of titik.concat(badanT)) { const q = p.clone().sub(t); perlu = Math.max(perlu, Math.abs(q.dot(r)) / tx - q.dot(f), Math.abs(q.dot(u)) / ty - q.dot(f)); }
-  const jarak = clamp(Math.max(d, perlu), 1.6, 6.4); t.y -= jarak * th * .07; // isi bingkai sedikit di atas teks
+  const jarak = clamp(Math.max(d, perlu), 1.35, 6.4); t.y -= jarak * th * .05; // isi bingkai sedikit di atas teks
   return { c: t, az, d: jarak };
 }
 // tokoh berpindah tempat di pergantian shot: kamera harus memotong, bukan meluncur (meluncur memperlihatkan tokoh meloncat)
@@ -69,14 +70,14 @@ function jadwal(sh, plan) {
   let urut;
   if (cs.benda) {
     const d = plan.daftar.filter((e, i) => !sama(plan.daftar[i - 1], e));
-    urut = d.map((e, i) => { const ev = plan.events.find((x) => x.on === e.on); return { e, t: i === 0 ? sh.t0 : ev ? ev.t : sh.t0 + i / d.length * dur }; });
+    urut = d.map((e, i) => { const ev = plan.events.find((x) => x.on === e.on); return { e, t: e.t != null ? sh.t0 + e.t : i === 0 ? sh.t0 : ev ? ev.t : sh.t0 + i / d.length * dur }; }); // `t` pada sasaran = waktu pindah yang ditentukan sendiri
   } else {
     const d0 = plan.daftar.find((e) => e.on === sh.on) || plan.daftar[0];
     urut = [{ e: d0, t: sh.t0 }, ...plan.events.map((x) => ({ e: x, t: x.t }))].filter((u, i, a) => !i || u.e.on !== a[i - 1].e.on);
   }
   urut.sort((a, b) => a.t - b.t);
   const pakai = [];
-  const jeda = cs.benda ? 1.5 : JEDA; // sasaran yang dipilih sendiri boleh lebih rapat
+  const jeda = cs.jeda ?? (cs.benda ? 1.5 : JEDA); // sasaran yang dipilih sendiri boleh lebih rapat
   for (const u of urut) if (!pakai.length || (u.t - pakai[pakai.length - 1].t >= jeda && sh.t1 - u.t >= 1.2)) pakai.push(u);
   for (const T of sh._lompat || []) { // tokoh pindah jauh: satu kunci potong tepat di saat itu, tanpa luncuran lain di dekatnya
     const tt = sh.t0 + T, e = (urut.find((u) => u.t >= tt - .3) || urut[urut.length - 1]).e;
@@ -104,7 +105,7 @@ export function kunciHalus(w, sh, plan, aspect, bt, kunci) {
     if (s.on === 'alat') { const g = gerakAlat(w, plan, sh, sh.t0, bt, azShot ?? az); info = subjectInfo(w, g); s.diag = info.dims.length(); g.visible = false; }
     else info = subjectInfo(w, s.on, s.part);
     const c = info.c.clone(); c.y = Math.max(c.y, .15); if (s.off) c.add(new THREE.Vector3(...s.off));
-    let d = (s.jarak ? s.jarak : Math.max(bawah * .9, clamp((s.diag || .9) / ((s.fill || .8) * lebar), bawah, 4.6))) * 1.06;
+    let d = (s.jarak ? s.jarak : Math.max(bawah * .9, clamp((s.diag || .9) / ((s.fill || .8) * lebar), bawah, 4.6))) * 1.06 * (s.pas ? 1 / 1.06 : RAPAT.d);
     const alat = s.on === 'alat';
     if (sh._tokoh?.length && !s.dekat) { const m = muatTokoh(sh, c, info.dims, az, el, d, aspect, s.bobot ?? (alat ? .4 : .55), u.t - sh.t0, alat); c.copy(m.c); az = m.az; d = m.d; }
     const ikut = s.on !== 'alat' && (sh.do || []).some((o) => o.id === s.on && o.move) ? s.on : null;

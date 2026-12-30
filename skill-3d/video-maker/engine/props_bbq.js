@@ -49,11 +49,11 @@ export const BBQ_PARTS = {
       c.add(sh(mesh(new THREE.CylinderGeometry(R - .012, R - .012, L - .02, SEG, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), hotM(DARKIN, hot * .6))));
       for (const z of [-R, R]) c.add(sh(mesh(new THREE.BoxGeometry(L, .014, .03), M(STEEL, { flat: true }), 0, 0, z)));
       for (const x of [-.26, .26]) c.add(ring(x, 0, true)); }); },
-  hinge(o) { const g = new THREE.Group(), hc = o.hc;
-    for (const x of [-.27, .27]) { g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc + .035, -R - .004)));
-      g.add(sh(mesh(new THREE.BoxGeometry(.1, .05, .012), M(STEEL, { flat: true }), x, hc - .035, -R - .004)));
-      g.add(sh(mesh(new THREE.CylinderGeometry(.022, .022, .11, 8).rotateZ(Math.PI / 2), M('#59606a', { flat: true }), x, hc, -R - .018))); }
-    return g; },
+  hinge(o) { const g = new THREE.Group(), hc = o.hc, atas = new THREE.Group(), pivot = new THREE.Group(); pivot.position.set(0, hc, -R); g.add(pivot); pivot.add(atas); atas.position.set(0, -hc, R);
+    for (const x of [-.27, .27]) { for (const s of [1, -1]) { const daun = s > 0 ? atas : g; daun.add(sh(mesh(new THREE.BoxGeometry(.14, .085, .014), M('#d3d8df', { flat: true }), x, hc + s * .052, -R - .006)));
+        for (const bx_ of [-.045, .045]) daun.add(mesh(new THREE.CylinderGeometry(.012, .012, .012, 6).rotateX(Math.PI / 2), M('#3a3f47', { flat: true }), x + bx_, hc + s * .06, -R - .016)); } // sekrup
+      g.add(sh(mesh(new THREE.CylinderGeometry(.03, .03, .15, 9).rotateZ(Math.PI / 2), M('#e0a23a', { flat: true }), x, hc, -R - .026))); }
+    g.userData.pivot = pivot; g.userData.ikutPivot = 'tutup'; return g; }, // daun atas menempel di tutup: ikut berputar bersamanya
   legs(o) { const g = new THREE.Group(), hc = o.hc, top = hc - R + .02, mm = M('#3c4048', { flat: true });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * .34, z = sz * .17, len = top; const l = sh(mesh(new THREE.CylinderGeometry(.026, .026, len, 8), mm, x, top / 2, z)); g.add(l);
       g.add(sh(mesh(new THREE.BoxGeometry(.09, .018, .09), mm, x, .01, z)));
@@ -96,6 +96,30 @@ export const BBQ_PARTS = {
       gg.add(sh(mesh(new THREE.CylinderGeometry(.062, .062, .03, 14), M('#262a30', { flat: true }), 0, .015, 0)));
       const face = mesh(new THREE.CircleGeometry(.052, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dialTex(), toneMapped: false }), 0, .0312, 0); gg.add(face);
       const needle = new THREE.Group(); needle.position.y = .033; gg.add(needle); const nd = mesh(new THREE.BoxGeometry(.006, .002, .045), new THREE.MeshBasicMaterial({ color: '#e0201a', toneMapped: false }), 0, 0, -.02); needle.add(nd); p.userData.needle = needle; needle.rotation.y = 2.2 - v * 4.4; }); },
+  // timbunan abu yang menelan bara: `do:[{move:{from:[0,-.1,0], to:[0,0,0]}}]` = abu menumpuk dari bawah
+  ashheap(o) { const g = new THREE.Group(), hc = o.hc, y = hc - .075;
+    const dome = sh(mesh(new THREE.SphereGeometry(1, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), M('#8f8c87', { flat: true }), 0, y - .045, 0)); dome.scale.set(.36, .075, .2); g.add(dome);
+    for (let i = 0; i < 110; i++) { const a = i * 2.399, r = Math.sqrt((i + .5) / 110), m = sh(mesh(new THREE.IcosahedronGeometry(.016 + (i % 5) * .007, 0), M(['#cbc8c2', '#a9a6a0', '#85827d', '#b9b3a8'][i % 4], { flat: true }), Math.cos(a) * r * .34, y - .045 + Math.sqrt(Math.max(0, 1 - r * r)) * .072 + (i % 7) * .004, Math.sin(a) * r * .19)); m.scale.y = .55; m.rotation.set(i, i * 2, i * .7); g.add(m); }
+    const asap = [0, 1, 2, 3, 4].map((i) => { const p = mesh(new THREE.IcosahedronGeometry(.028, 1), new THREE.MeshBasicMaterial({ color: '#d9d7d2', transparent: true, opacity: .3, depthWrite: false })); g.add(p); return p; });
+    animate(g, (t) => { asap.forEach((p, i) => { const k = (t * .55 + i / 5) % 1; p.position.set(-.22 + i * .11 + Math.sin(k * 5 + i) * .04, y + .02 + k * .42, ((i * 3) % 5 - 2) * .035); p.scale.setScalar(.45 + k * 1.3); p.material.opacity = .24 * Math.sin(Math.PI * k); }); });
+    return g; },
+  // bekas seretan di tanah (dari titik asal ke arah +z, panjang o.len): pakai `do:[{ulur:true}]`
+  drag(o) { const g = new THREE.Group(), len = o.len || 3; const mm = new THREE.MeshBasicMaterial({ color: o.color || '#4a3418', transparent: true, opacity: .8, depthWrite: false });
+    for (const x of [-.34, .34]) g.add(mesh(new THREE.PlaneGeometry(.075, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2), mm, x, o.y ?? .02, 0));
+    return g; },
+  // silang merah besar menghadap +z, ukuran o.s
+  cross(o) { const g = new THREE.Group(), s = o.s || .5, m = new THREE.MeshBasicMaterial({ color: '#ff1f1f', toneMapped: false }), e = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+    for (const a of [Math.PI / 4, -Math.PI / 4]) { const x = mesh(new THREE.BoxGeometry(s, s * .17, .03), m); x.rotation.z = a; x.position.z = .012; g.add(x); const t = mesh(new THREE.BoxGeometry(s * 1.08, s * .25, .02), e); t.rotation.z = a; t.position.z = -.012; g.add(t); }
+    return g; },
+  // label bahan kimia: belah ketupat kuning bergambar tanda seru, dengan tetesan hijau
+  chemlabel(o) { const g = new THREE.Group(), s = o.s || .3; const tex = canvasTex(128, 128, (c) => { c.translate(64, 64); c.rotate(Math.PI / 4); c.fillStyle = '#111'; c.fillRect(-45, -45, 90, 90); c.fillStyle = '#ffd21f'; c.fillRect(-38, -38, 76, 76); c.rotate(-Math.PI / 4); c.fillStyle = '#111'; c.fillRect(-7, -30, 14, 38); c.beginPath(); c.arc(0, 24, 8, 0, 7); c.fill(); });
+    g.add(mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false })));
+    return g; },
+  // genangan cairan hijau dengan tetesan jatuh dari ketinggian o.h
+  spill(o) { const g = new THREE.Group(), h = o.h || .3, m = new THREE.MeshBasicMaterial({ color: '#63e02a', toneMapped: false, transparent: true, opacity: .9 });
+    const p = mesh(new THREE.CircleGeometry(.2, 12).rotateX(-Math.PI / 2), m, 0, .022, 0); p.scale.set(1.3, 1, .8); g.add(p);
+    const tetes = [0, 1, 2].map((i) => { const d = mesh(new THREE.IcosahedronGeometry(.028, 0), m); d.scale.y = 1.6; g.add(d); return d; });
+    animate(g, (t) => { tetes.forEach((d, i) => { const k = (t * 1.1 + i / 3) % 1; d.position.set((i - 1) * .05, h * (1 - k * k) + .03, 0); }); p.scale.set(1.3 + .08 * Math.sin(t * 3), 1, .8 + .05 * Math.sin(t * 2.3)); }); return g; },
   grassfire(o) { const g = new THREE.Group(), T = [], sc = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1a1208', transparent: true, opacity: .75, depthWrite: false })); sc.scale.set(.95, 1, .6); sc.position.y = .03; g.add(sc);
     for (let i = 0; i < 16; i++) { const a = i * 2.399, r = Math.sqrt(i / 16), f = ftongue(.18 + (i % 4) * .07, .07 + (i % 3) * .015, '#ff3a08', '#ff8a1e', '#ffd25a'); f.position.set(Math.cos(a) * r * .9, .02, Math.sin(a) * r * .55); g.add(f); T.push(f); }
     const l = new THREE.PointLight('#ff7a30', 5, 5, 1.7); l.position.y = .6; g.add(l);

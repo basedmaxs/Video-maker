@@ -3,6 +3,7 @@
 <style>
 @font-face{font-family:Silkscreen;font-weight:700;src:url(/assets/fonts/silkscreen-latin-700-normal.woff2)}
 @font-face{font-family:Silkscreen;font-weight:400;src:url(/assets/fonts/silkscreen-latin-400-normal.woff2)}
+@font-face{font-family:Lilita;src:url(/assets/fonts/lilita-one-latin-400-normal.woff2)}
 @font-face{font-family:PS2P;src:url(/assets/fonts/press-start-2p-latin-400-normal.woff2)}
 html,body{margin:0;background:#000;overflow:hidden}
 #st{position:relative;overflow:hidden;background:#000}
@@ -10,14 +11,13 @@ html,body{margin:0;background:#000;overflow:hidden}
 #st>div{position:absolute;pointer-events:none}
 #vig{inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(0,0,0,.34) 100%)}
 #flash{inset:0;opacity:0}
-#cap{left:5%;right:5%;top:68%;white-space:nowrap;text-align:center;font-family:Silkscreen,monospace;font-weight:700;line-height:1.28;text-transform:uppercase;letter-spacing:.02em}
-#cap span{display:inline-block;margin:0 .16em;color:#ffe3a0;text-shadow:-.09em -.09em 0 #3a1b06,.09em -.09em 0 #3a1b06,-.09em .09em 0 #3a1b06,.09em .09em 0 #3a1b06,0 .14em 0 #3a1b06,0 -.09em 0 #3a1b06,.09em 0 0 #3a1b06,-.09em 0 0 #3a1b06;transition:none}
-#cap span.on{color:#fff6c9;transform:scale(1.08)}
-#cap span.future{opacity:.8}
-.lab{position:absolute;font-family:Silkscreen,monospace;font-weight:700;color:#10131c;background:#ffe27a;border:.2em solid #10131c;padding:.32em .6em;border-radius:.3em;white-space:nowrap;box-shadow:.25em .25em 0 rgba(0,0,0,.45)}
+#cap{left:3%;right:3%;top:67.5%;white-space:nowrap;text-align:center;font-family:Lilita,sans-serif;font-weight:400;line-height:1.28;text-transform:uppercase;letter-spacing:.015em}
+#cap span{display:inline-block;margin:0 .17em;color:#fff;-webkit-text-stroke:.2em #1c0d03;paint-order:stroke fill;text-shadow:0 .11em 0 #1c0d03,0 .14em .2em rgba(0,0,0,.55);transition:none}
+#cap span.on{color:#ffdc1e;transform:scale(1.09)}
+.lab{position:absolute;font-family:Lilita,sans-serif;font-weight:400;color:#10131c;background:#ffe27a;border:.2em solid #10131c;padding:.32em .6em;border-radius:.3em;white-space:nowrap;box-shadow:.25em .25em 0 rgba(0,0,0,.45)}
 .lab::after{content:"";position:absolute;left:50%;bottom:-.75em;margin-left:-.4em;border:.4em solid transparent;border-top:.5em solid #10131c}
 .lab.red{background:#ff5a5a;color:#fff}.lab.blue{background:#6fd0ff}.lab.green{background:#7dff9a}
-.hudt{position:absolute;left:0;right:0;text-align:center;font-family:Silkscreen,monospace;font-weight:700;color:#fff;text-shadow:.07em .07em 0 #000;letter-spacing:.04em}
+.hudt{position:absolute;left:0;right:0;text-align:center;font-family:Lilita,sans-serif;font-weight:400;color:#fff;-webkit-text-stroke:.17em #111;paint-order:stroke fill;text-shadow:0 .09em 0 #111;letter-spacing:.03em;white-space:pre-wrap}
 .hbar,.hb{height:.32em}.hb{width:70%;margin:.15em auto 0;background:rgba(0,0,0,.55);border:.06em solid #fff;border-radius:.2em;overflow:hidden}.hb i{display:block;height:100%;width:0}.hl{font-size:.55em}.hc{width:78%;display:block;margin:0 auto}.hudt.top{top:9%}.hudt.center{top:42%}.hudt.big{top:30%}.hudt.kedua{top:14.5%;font-size:.72em}
 #frame{inset:5%;border:0;display:none}
 #frame::before,#frame::after,#frame i,#frame b{content:"";position:absolute;width:12%;height:7%;border:.45em solid rgba(255,255,255,.9)}
@@ -29,10 +29,10 @@ html,body{margin:0;background:#000;overflow:hidden}
 import { Director } from './director.js';
 const q = new URLSearchParams(location.search); const Wd = +q.get('w') || 720, Ht = Math.round(Wd * 16 / 9);
 const st = document.getElementById('st'); st.style.width = Wd + 'px'; st.style.height = Ht + 'px'; st.style.fontSize = (Wd / 1080 * 16) + 'px';
-document.getElementById('cap').style.fontSize = (Wd * .052) + 'px'; document.getElementById('labels').style.fontSize = (Wd * .038) + 'px'; document.getElementById('hud').style.fontSize = (Wd * .07) + 'px';
+document.getElementById('cap').style.fontSize = (Wd * .08) + 'px'; document.getElementById('labels').style.fontSize = (Wd * .046) + 'px'; document.getElementById('hud').style.fontSize = (Wd * .085) + 'px';
 window.api = { ready: false };
 (async () => {
-  await Promise.all([document.fonts.load('700 40px Silkscreen'), document.fonts.load('400 40px Silkscreen'), document.fonts.load('40px PS2P')]);
+  await Promise.all([document.fonts.load('700 40px Silkscreen'), document.fonts.load('400 40px Silkscreen'), document.fonts.load('40px PS2P'), document.fonts.load('40px Lilita')]);
   const story = (await import(q.get('story'))).default; const words = await (await fetch(q.get('words'))).json(); let venv = null; try { const r = await fetch(q.get('words').replace(/[^/]*$/, 'env.json')); if (r.ok) venv = await r.json(); } catch (e) {}
   const ui = { canvas: document.getElementById('cv'), cap: document.getElementById('cap'), flash: document.getElementById('flash'), labels: document.getElementById('labels'), hud: document.getElementById('hud'), frame: document.getElementById('frame') };
   const D = new Director(ui.canvas, ui, Wd, Ht, story.style); D.voiceEnv = venv; D.load(story, words); await D.buildAll(); if (D.stage.ps2?.scan) document.getElementById('scan').style.display = 'block';

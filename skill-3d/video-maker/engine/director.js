@@ -14,7 +14,7 @@ import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
 // teks kata: satu baris, paling banyak 3 kata sekali tampil (v23)
-const KATA_MAKS = 3, HURUF_MAKS = 19;
+const KATA_MAKS = 3, HURUF_MAKS = 17;
 function potongTeks(toks) { // -> [{a, b}] (indeks kata a..b-1); tidak melewati tanda baca, panjang potongan diratakan
   const out = [];
   for (let a = 0, i = 0; i < toks.length; i++) {
@@ -149,7 +149,8 @@ export class Director {
     this.cur = null; this._jalur = { kunci, rencanaShot };
   }
   _dasar(w, t) { // benda kembali ke keadaan dasar tiap bingkai: operasi `do` dari shot sebelumnya tidak boleh tertinggal
-    w.items.forEach((o) => { const b = o.userData.base; if (!b) return; o.position.copy(b.p); o.rotation.set(b.r.x, b.r.y, b.r.z); o.scale.copy(b.s); if (o.userData.pivot) o.userData.pivot.rotation.set(0, 0, 0); o.visible = o.userData.home ? o.userData.home.v : true; });
+    w.items.forEach((o) => { const b = o.userData.base; if (!b) return; o.position.copy(b.p); o.rotation.set(b.r.x, b.r.y, b.r.z); o.scale.copy(b.s); if (o.userData.pivot) o.userData.pivot.rotation.set(0, 0, 0); o.visible = o.userData.home ? o.userData.home.v : true;
+      if (o.userData.redup) o.traverse((c) => { if (c.userData.ph != null) c.visible = true; const m = c.material; if (m?.userData.e0 != null) m.emissiveIntensity = m.userData.e0; }); });
     w.update(t);
   }
 
@@ -163,11 +164,13 @@ export class Director {
     // benda: gerak/putar/muncul
     for (const op of sh.do || []) {
       const o = w.items.get(op.id); if (!o) throw new Error('do: tidak ada ' + op.id); const b = o.userData.base; const l = lt - (op.at || 0); if (l < 0 && op.pop == null && op.vis !== true) { if (op.hide !== false && (op.pop != null || op.appear)) (o.visible = false, o._dh = true); }
-      if (op.vis === false) { (o.visible = false, o._dh = true); continue; }
+      if (op.vis === false && l >= -1e-6) { (o.visible = false, o._dh = true); continue; }
       if (op.pop != null) { if (l < 0) { (o.visible = false, o._dh = true); continue; } o.visible = true; const k = backOut(clamp(l / (op.pop || .35))); o.scale.copy(b.s).multiplyScalar(Math.max(.001, k)); }
       if (op.move) { const k = op.ease === 'in' ? clamp(l / (op.dur || dur)) ** 2 : op.ease === 'linear' ? clamp(l / (op.dur || dur)) : smooth(clamp(l / (op.dur || dur))); const from = op.move.from || [b.p.x, b.p.y, b.p.z], to = op.move.to; o.position.set(lerp(from[0], to[0], k), lerp(from[1], to[1], k), lerp(from[2], to[2], k)); if (op.face) o.rotation.y = Math.atan2(to[0] - from[0], to[2] - from[2]) + (op.faceOff || 0); }
       if (op.topple) { const T = op.topple, d = T.dur || 1.4, x = clamp(l / d), kk = x < 1 ? x * x * (1.2 - .2 * x) : 1 + Math.sin(clamp((l - d) / .5) * Math.PI) * .03 * (1 - clamp((l - d) / .5)); const ang = rad(T.deg ?? 88) * Math.min(1.03, kk) * (l < 0 ? 0 : 1); const ax = T.dir || 'x'; if (ax === 'x') o.rotation.x = b.r.x + ang; else if (ax === '-x') o.rotation.x = b.r.x - ang; else if (ax === 'z') o.rotation.z = b.r.z - ang; else o.rotation.z = b.r.z + ang; }
       if (op.rot && l >= 0) { const R = op.rot, ax = R.axis || 'x', k = (R.dur != null && R.dur <= .02) ? 1 : (R.ease === 'back' ? backOut : smooth)(clamp(l / (R.dur || .5))); /* dur .01 = langsung, tanpa satu bingkai di posisi awal */ const v = rad(lerp(R.from ?? 0, R.to ?? 0, k)) + (R.wobble ? Math.sin(l * 30) * rad(R.wobble) * Math.exp(-l * 4) : 0); if (o.userData.pivot) o.userData.pivot.rotation[ax] = v; else o.rotation[ax] = b.r[ax] + v; }
+      if (op.ulur) { const k = clamp(l / (op.dur || dur)); o.visible = l > 0; o.scale.z = b.s.z * Math.max(.001, k); } // memanjang dari titik asalnya (bekas seretan)
+      if (op.padam && l >= 0) { const k = clamp(l / (op.dur || dur)); o.traverse((c) => { if (c.userData.ph != null) { c.scale.y *= Math.max(.001, 1 - k); c.scale.x *= 1 - .6 * k; c.visible = k < .97; } if (c.isLight) c.intensity *= 1 - k; const m = c.material; if (m?.emissiveIntensity != null) { m.userData.e0 ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.e0 * (1 - .85 * k); o.userData.redup = true; } }); } // bara/api mati perlahan
       if (op.arc && l >= 0) { const A = op.arc, d = A.dur || 1, x = clamp(l / d), f = A.from || [b.p.x, b.p.y, b.p.z]; o.position.set(lerp(f[0], A.to[0], x), lerp(f[1], A.to[1], x) + 4 * (A.h ?? 1) * x * (1 - x), lerp(f[2], A.to[2], x)); if (A.tumble) o.rotation.x = b.r.x + l * A.tumble; if (A.spinY) o.rotation.y = b.r.y + l * A.spinY; }
       if (op.spin) o.rotation.y = b.r.y + rad(op.spin) * Math.max(0, l); if (op.spinX) o.rotation.x = b.r.x + rad(op.spinX) * Math.max(0, l); if (op.spinZ) o.rotation.z = b.r.z + rad(op.spinZ) * Math.max(0, l);
       if (op.bob) o.position.y = b.p.y + Math.sin(l * (op.rate || 3)) * op.bob; if (op.scaleTo) { const k = smooth(clamp(l / (op.dur || dur))); o.scale.copy(b.s).multiplyScalar(lerp(1, op.scaleTo, k)); }
@@ -175,6 +178,7 @@ export class Director {
       if (op.rock) o.rotation.z = b.r.z + Math.sin(l * 8) * rad(op.rock); if (op.shakeObj) { o.position.x = b.p.x + Math.sin(l * 60) * op.shakeObj; }
       if (op.vis === true) o.visible = l >= 0;
     }
+    w.items.forEach((o) => { const src = o.userData.ikutPivot && w.items.get(o.userData.ikutPivot); if (src?.userData.pivot) o.userData.pivot.rotation.copy(src.userData.pivot.rotation); }); // bagian yang menempel di tutup ikut berputar
     for (const o of sh._held || []) o.visible = o.userData.sampai == null || lt < o.userData.sampai; // benda di tangan yang dilepas/dilempar
     // tokoh
     const talkIds = [].concat(sh.talk || []);

@@ -210,14 +210,25 @@ export class Motion {
       }
       if (k.L && !tgt.L) tgt.L = W(k.L); if (k.R && !tgt.R) tgt.R = W(k.R);
     } else { if (k.L) tgt.L = W(k.L); if (k.R) tgt.R = W(k.R); }
+    // lengan kurang panjang: bahu (clavicle) ikut maju ke sasaran, seperti orang yang menjulurkan tangan, supaya tangan tidak melayang
+    const jangkau = (h, pole) => {
+      const cl = B('Bip01 ' + h + ' Clavicle'); if (!cl) return;
+      for (let i = 0; i < 2; i++) {
+        const gap = hand[h].getWorldPosition(new V()).distanceTo(tgt[h]); if (gap < .006) return;
+        const c = cl.getWorldPosition(new V()), a = up[h].getWorldPosition(new V()).sub(c), b = tgt[h].clone().sub(c);
+        const poros = a.clone().cross(b); if (poros.lengthSq() < 1e-8) return;
+        rotW(cl, poros.normalize(), Math.min(a.angleTo(b), rad(i ? 14 : 22), gap / Math.max(.05, a.length()) * 1.2)); ik2(up[h], fore[h], hand[h], tgt[h], pole);
+      }
+    };
     // blend masuk dari pose klip
     for (const h of ['R', 'L']) if (tgt[h]) tgt[h] = clipHand[h].clone().lerp(tgt[h], ramp);
     for (const h of ['R', 'L']) if (tgt[h]) {
       const sd = h === 'L' ? 1 : -1; const pole = left_.clone().multiplyScalar(sd * (A.telapak ? .25 : .7)).add(up_.clone().multiplyScalar(-1)).add(fwd_.clone().multiplyScalar(-.25)); ik2(up[h], fore[h], hand[h], tgt[h], pole);
+      if (!ikut?.genggam?.[h]) jangkau(h, pole);
       let G = ikut?.genggam?.[h]; if (!ikut && A.telapak) G = { a: left_.clone().multiplyScalar(sd), pn: up_.clone(), kuat: .12, mundur: 0 }; if (h === 'L' && topeng) G = { a: up_.clone(), pn: left_.clone().negate(), kuat: 1 };
       if (G) {
         const lengan = hand[h].getWorldPosition(new V()).sub(fore[h].getWorldPosition(new V())).normalize(), F = bingkaiTangan(G, h, lengan);
-        tgt[h] = tgt[h].clone().addScaledVector(F.f, -(G.mundur ?? .072) * s).addScaledVector(F.pn, -.026 * s); ik2(up[h], fore[h], hand[h], tgt[h], pole);
+        tgt[h] = tgt[h].clone().addScaledVector(F.f, -(G.mundur ?? .072) * s).addScaledVector(F.pn, -.026 * s); ik2(up[h], fore[h], hand[h], tgt[h], pole); jangkau(h, pole);
         putarTangan(B, h, hand[h], F, G.kuat ?? 1);
       }
     }

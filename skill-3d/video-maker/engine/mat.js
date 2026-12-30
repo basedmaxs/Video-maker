@@ -65,7 +65,7 @@ export function surface(kind, repeat = [1, 1]) {
 export const SURFACES = Object.keys(SURF);
 
 // papan teks piksel/LED/papan nama di dalam dunia 3D
-export function textTex(text, { w = 512, h = 128, bg = '#101522', fg = '#ffb347', font = '700 64px Silkscreen', border = null, pad = 14, glow = false, align = 'center' } = {}) {
+export function textTex(text, { w = 512, h = 128, bg = '#101522', fg = '#ffb347', font = '64px Lilita', border = null, pad = 14, glow = false, align = 'center' } = {}) {
   return canvasTex(w, h, (g) => {
     if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
     if (border) { g.strokeStyle = border; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); }
@@ -80,7 +80,7 @@ export function textTex(text, { w = 512, h = 128, bg = '#101522', fg = '#ffb347'
 }
 export function signMesh(text, w = 3, h = .8, opts = {}) {
   const ratio = w / h, cw = 512, ch = Math.round(512 / ratio);
-  const t = textTex(text, { w: cw, h: ch, font: `700 ${Math.round(ch * .6)}px Silkscreen`, ...opts });
+  const t = textTex(text, { w: cw, h: ch, font: `${Math.round(ch * .6)}px Lilita`, ...opts });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
   return m;
 }

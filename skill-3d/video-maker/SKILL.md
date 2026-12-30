@@ -47,7 +47,16 @@ Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti ol
 
 ## Teks kata (v23)
 
-Satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan (kata aktif menyala). Dipotong otomatis di tanda baca dan bila lebih dari 19 huruf. Tidak perlu diatur di `story.js`. Teks layar `hud` juga dibuat pendek (paling banyak 3 kata).
+Satu baris, paling banyak 3 kata sekali tampil, mengikuti ucapan (kata aktif menyala). Huruf Lilita One (U dan V jelas beda), putih bergaris gelap, kata aktif kuning. Dipotong otomatis di tanda baca dan bila lebih dari 17 huruf. Tidak perlu diatur di `story.js`. Teks layar `hud` juga dibuat pendek (paling banyak 3 kata).
+
+## Gambar yang menjelaskan narasi (v30)
+
+- **Dekat.** Kamera halus kini mengisi bingkai lebih penuh. Untuk bidikan benda: `cam.benda: [{ on, az, el, jarak, off, dekat: true, pas: true }]` (`dekat` = tidak diperlebar untuk tokoh, `pas` = jarak dipakai persis). `t: detik` pada sasaran menentukan waktu pindah; `cam.jeda` mengatur jeda minimum antar pindah.
+- **Tunjukkan akibatnya, jangan hanya tokoh melihat.** Api tercekik: `ashheap` naik dengan `move`, api mati dengan `do: [{ id, at, dur, padam: true }]`. Benda diseret: `bbq part:'drag'` dengan `do: [{ id, ulur: true }]`. Larangan: `bbq part:'cross'` muncul (`pop`) saat bendanya disebut, `chemlabel`, `spill`.
+- **Penutup jangan diam:** pindah bidikan mengikuti kata yang disebut, lalu mundur.
+- Bagian yang menempel di tutup (daun engsel) ikut berputar lewat `userData.ikutPivot`.
+- Bila lengan kurang panjang, bahu ikut maju (`motion.js`) sehingga tangan tidak melayang.
+- Periksa potret kecil: huruf, ukuran subjek, dan apakah gambar terbaca tanpa suara.
 
 ## Karakter yang bekerja dan latar sesuai cerita (v24, v25)
 Aktifkan dengan `beat: { style: 'halus', orang: true }`. Setiap shot diberi `act` yang cocok dengan narasinya; tokoh berdiri sendiri di dekat titik kerja dan tangannya mengikuti benda.

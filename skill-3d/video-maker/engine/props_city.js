@@ -24,12 +24,12 @@ export const CITY = {
     g.add(bx(w - 1.4, 2.2, .1, '#9ad4f2', 0, .5, d / 2 + .03, { glow: false }));
     const aw = bx(w, .15, 1.6, o.awning || '#d8392f', 0, 3.1, d / 2 + .8); aw.rotation.x = .28; g.add(aw);
     for (let i = 0; i < 8; i++) { const s = bx(w / 16, .16, 1.6, '#ffffff', -w / 2 + w / 16 + i * w / 8, 3.1, d / 2 + .8); s.rotation.x = .28; g.add(s); }
-    const sg = signMesh(o.sign || 'SHOP', w * .7, 1, { bg: o.signBg || '#ffffff', fg: o.signFg || '#c0302a', font: '700 60px Silkscreen' }); sg.position.set(0, h - .65, d / 2 + .12); g.add(sg);
+    const sg = signMesh(o.sign || 'SHOP', w * .7, 1, { bg: o.signBg || '#ffffff', fg: o.signFg || '#c0302a', font: '60px Lilita' }); sg.position.set(0, h - .65, d / 2 + .12); g.add(sg);
     g.add(bx(1.3, 2.3, .12, '#5a3b2a', w / 2 - 1.1, 0, d / 2 + .04)); return g; },
   columns: (o = {}) => { const w = o.w || 16, d = o.d || 8, h = o.h || 7; const g = grp(bx(w + 2, .5, d + 2, '#cfc9b8', 0, 0, 0), bx(w + 1, .4, d + 1, '#d9d3c2', 0, .5, 0), bx(w, h, d, '#e8e2cf', 0, .9, -d * .1));
     for (let i = 0; i < 6; i++) g.add(cy(.45, .5, h, '#f4f0e3', -w / 2 + .9 + i * (w - 1.8) / 5, .9, d / 2 - .4, 12));
     g.add(bx(w + .6, 1.0, d * .9, '#dad4c2', 0, h + .9, -d * .05), prism(w + 1, 2.2, d * .95, '#e8e2cf', 0, h + 1.9, -d * .05));
-    const sg = signMesh(o.sign || 'GOV', w * .5, 1.5, { bg: '#e8e2cf', fg: '#1d2f6b', font: '700 80px Silkscreen' }); sg.position.set(0, h + .85 + .15, d / 2 + .3 - d * .05); g.add(sg);
+    const sg = signMesh(o.sign || 'GOV', w * .5, 1.5, { bg: '#e8e2cf', fg: '#1d2f6b', font: '80px Lilita' }); sg.position.set(0, h + .85 + .15, d / 2 + .3 - d * .05); g.add(sg);
     const pole = cy(.07, .07, 6, '#cfd3da', w / 2 - .5, h + 1, -d * .1, 6); g.add(pole);
     const flag = bx(2, 1.2, .04, o.flag || '#c32f3a', w / 2 + .5, h + 5, -d * .1); g.add(flag); animate(flag, (t) => { flag.rotation.y = Math.sin(t * 3) * .12; }); return g; },
   tower: (o = {}) => { const h = o.h || 22, g = new THREE.Group(); for (let i = 0; i < 5; i++) { const y = i * h / 5, r0 = 1.1 * (1 - i / 6) + .25, r1 = 1.1 * (1 - (i + 1) / 6) + .25; const s = cy(r1, r0, h / 5, '#d9dde4', 0, y, 0, 4, { flat: true }); s.rotation.y = Math.PI / 4; g.add(s);
@@ -40,7 +40,7 @@ export const CITY = {
   datacenter: (o = {}) => { const g = grp(bx(24, 9, 16, '#aeb6c6', 0, 0, 0), bx(24.4, .5, 16.4, '#6d7587', 0, 9, 0));
     for (let i = 0; i < 6; i++) g.add(cy(1.1, 1.1, .5, '#59606f', -9 + i * 3.6, 9.5, 3, 14), cy(.9, .9, .1, '#2a2e38', -9 + i * 3.6, 10, 3, 14));
     for (let i = 0; i < 12; i++) g.add(bx(.7, 5, .12, '#8c95a8', -10.5 + i * 1.9, 1.5, 8.05));
-    const sg = signMesh(o.sign || 'DATA CENTER', 12, 1.4, { bg: '#121826', fg: '#4de1ff', glow: true, font: '700 70px Silkscreen' }); sg.position.set(0, 7.3, 8.1); g.add(sg); return g; },
+    const sg = signMesh(o.sign || 'DATA CENTER', 12, 1.4, { bg: '#121826', fg: '#4de1ff', glow: true, font: '70px Lilita' }); sg.position.set(0, 7.3, 8.1); g.add(sg); return g; },
   rack: (o = {}) => { const g = grp(bx(1, 2.2, .9, '#39446a', 0, 0, 0)); const r = rng(o.seed || 1); const leds = [];
     for (let i = 0; i < 12; i++) { g.add(bx(.86, .1, .02, '#1d2540', 0, .15 + i * .17, .46));
       for (let k = 0; k < 4; k++) { const c = ['#38ff7a', '#38ff7a', '#4de1ff', '#ffb347'][k]; const l = bx(.05, .04, .03, M(c, { glow: true }), -.3 + k * .07, .18 + i * .17, .48); leds.push(l); g.add(l); } }
@@ -54,9 +54,9 @@ export const CITY = {
   fence: (o = {}) => { const n = o.n || 6; const g = new THREE.Group(); for (let i = 0; i < n; i++) g.add(bx(.12, 1.2, .08, o.color || '#f2ede0', i * .5, 0, 0)); g.add(bx(n * .5, .1, .06, o.color || '#f2ede0', (n - 1) * .25, .35, .05), bx(n * .5, .1, .06, o.color || '#f2ede0', (n - 1) * .25, .85, .05)); return g; },
   fuelpump: () => { const g = grp(bx(.9, 1.7, .6, '#d8352a', 0, 0, 0), bx(.7, .45, .05, '#1d2230', 0, 1.0, .31), bx(.8, .12, .66, '#fff', 0, 1.68, 0)); g.add(bx(.28, .5, .22, '#2b2f3a', .55, .5, 0)); return g; },
   trafficcone: () => grp(cn(.22, .65, '#ff7a1a', 0, .05, 0, 10), cy(.3, .3, .06, '#2b2f3a', 0, 0, 0, 4), cy(.14, .15, .12, '#fff', 0, .3, 0, 10)),
-  stopsign: (o = {}) => { const g = grp(cy(.05, .05, 2.4, '#8a8f98', 0, 0, 0, 6)); const oct = cy(.5, .5, .06, '#d8352a', 0, 2.1, 0, 8); oct.rotation.x = Math.PI / 2; oct.rotation.y = Math.PI / 8; g.add(oct); const t = signMesh(o.text || 'STOP', .8, .34, { bg: null, fg: '#fff', font: '700 60px Silkscreen' }); t.material.transparent = true; t.position.set(0, 2.1, .04); g.add(t); return g; },
+  stopsign: (o = {}) => { const g = grp(cy(.05, .05, 2.4, '#8a8f98', 0, 0, 0, 6)); const oct = cy(.5, .5, .06, '#d8352a', 0, 2.1, 0, 8); oct.rotation.x = Math.PI / 2; oct.rotation.y = Math.PI / 8; g.add(oct); const t = signMesh(o.text || 'STOP', .8, .34, { bg: null, fg: '#fff', font: '60px Lilita' }); t.material.transparent = true; t.position.set(0, 2.1, .04); g.add(t); return g; },
   billboard: (o = {}) => { const w = o.w || 6, h = o.h || 3; const g = grp(cy(.15, .2, 5, '#4a4f5a', -w / 3, 0, 0, 6), cy(.15, .2, 5, '#4a4f5a', w / 3, 0, 0, 6), bx(w + .3, h + .3, .2, '#2a2e38', 0, 5, 0));
-    const s = signMesh(o.text || 'HELLO', w, h, { bg: o.bg || '#101522', fg: o.fg || '#ffb347', glow: true, font: '700 90px Silkscreen' }); s.position.set(0, 5 + h / 2, .12); g.add(s); return g; },
+    const s = signMesh(o.text || 'HELLO', w, h, { bg: o.bg || '#101522', fg: o.fg || '#ffb347', glow: true, font: '90px Lilita' }); s.position.set(0, 5 + h / 2, .12); g.add(s); return g; },
   busstop: () => grp(bx(.12, 2.5, .12, '#555', -1.1, 0, 0), bx(.12, 2.5, .12, '#555', 1.1, 0, 0), bx(2.5, .12, 1.2, '#2a5db0', 0, 2.5, 0), bx(2.2, 1.6, .06, '#bfe6f5', 0, .6, -.5), bx(1.8, .1, .5, '#8a8f98', 0, .5, -.2)),
   road: (o = {}) => { const len = o.len || 100, w = o.w || 9, g = new THREE.Group();
     const r = mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshLambertMaterial({ map: surface('asphalt', [w / 4, len / 4]) }), 0, .02, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; g.add(r);
