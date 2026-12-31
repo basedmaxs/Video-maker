@@ -1,5 +1,10 @@
 # Perubahan
 
+## v31 (periksa otomatis sebelum render)
+- `scripts/periksa.py`: menjalankan seluruh linimasa tanpa membuat video dan melaporkan loncatan kamera/benda, kedipan, teks bermasalah, tangan melayang, subjek terlalu jauh, gambar diam, hasil yang tidak deterministik, dan suara di luar batas. Idenya meniru pemeriksaan pra-render di Bloodshot; kodenya ditulis sendiri.
+- Pada demo versi lama ia menangkap tangan melayang 5-7 cm, teks tanpa garis tepi, dan subjek hanya 3-6% layar; pada v30: 0 galat, 2 peringatan.
+- `scripts/bandingkan.py`: membandingkan video jadi dengan video contoh. Ambang huruf dan potongan dikalibrasi dari lima video contoh pengguna.
+
 ## v30 (kamera lebih dekat, gambar menjelaskan narasi)
 - Kamera halus mengisi bingkai lebih penuh; sasaran `cam.benda` bisa diberi `t`, `pas`, dan `cam.jeda`.
 - Teks layar memakai Lilita One yang lebih besar: huruf U tidak lagi terbaca V, kata belum diucapkan tidak lagi pudar.

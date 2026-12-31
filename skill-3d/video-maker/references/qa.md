@@ -10,8 +10,12 @@
    - tidak ada "benda tembus" (kamera di dalam bangunan, kaki tokoh tenggelam di trotoar → naikkan `y` ke .16);
    - warna cukup terang; kesinambungan lokasi antar shot.
 2b. `python3 scripts/seq_check.py PROYEK` — semua shot harus "ok". "BEDA" berarti ada keadaan yang menumpuk antar bingkai (mis. tokoh tenggelam hanya di video, tidak di gambar uji).
+2c. `python3 scripts/periksa.py PROYEK` — menjalankan **seluruh** linimasa tanpa membuat video (±4 menit untuk 105 detik; `--cepat` melewati pemeriksaan gambar). Jalankan setelah `audio.py` agar suara ikut diperiksa.
+   - `GALAT` wajib diperbaiki: kamera/tokoh/benda meloncat, benda berkedip, teks keluar layar atau bertumpuk, caption lebih dari 3 kata atau 1 baris, tangan melayang lebih dari 4 cm, bingkai tidak sama bila urutan diacak, suara di luar -17 s.d. -13 LUFS atau puncak di atas -0,5 dBFS.
+   - `PERINGATAN` dinilai dengan mata dari `build/qa/periksa.jpg`: subjek terlalu jauh, gambar diam, teks menutupi wajah, gelap/terang, huruf kurang terbaca, sapuan kamera terlalu cepat, potongan kamera terlalu sering.
+   - Lolos pemeriksaan bukan berarti videonya bagus: cerita, kejelasan gambar, dan bunyi tetap harus dilihat dan didengar.
 3. Perbaiki → ulangi langkah 2 hanya untuk shot bermasalah: `--shots 3,7`.
-4. Render penuh (di bawah). Jangan render penuh sebelum langkah 2 bersih.
+4. Render penuh (di bawah). Jangan render penuh sebelum langkah 2 bersih dan `periksa.py` tanpa GALAT.
 5. **Setelah render:** buat lembar kontak dari video jadi (`ffmpeg -i video.mp4 -vf fps=1,scale=360:-1 fr/f_%02d.jpg`), lihat semuanya, perbesar bingkai yang aneh (tokoh terpotong/tenggelam, benda menembus, teks menutupi wajah, benda besar di depan kamera).
 
 ## Render
