@@ -16,7 +16,7 @@ Diukur dari cuplikan bingkai, bukan ditonton langsung.
 | Kehalusan | 0-1% bingkai diam; gerak median 6,6-34 (v30: 12% diam, gerak 3,6). 30 fps (banjir 60). -12,8 sampai -15,7 LUFS. |
 | Caption | 2-3 kata, putih bergaris gelap, satu kata kunci berwarna, di 70-75% tinggi. |
 
-Belum ditiru: latar buram (depth of field, terlalu berat untuk render CPU), transisi menembus awan, kepadatan detail model setinggi contoh.
+Sejak v33: latar buram pada bidikan dekat (dihitung di setengah resolusi agar tetap ringan di CPU) dan transisi menembus awan. Belum ditiru: kepadatan detail model setinggi contoh.
 
 ## Memakai gaya ini
 `story.style: 'terang'`, koreografi ditulis di `async build(S)`. Contoh lengkap: `examples/demo-terang/` (suara tidak dibundel). Mesin: `engine/terang/` (`main` sutradara, `dunia` halaman, `tokoh`, `efek`, `bahan`, `kit_pemanggang` benda khusus cerita itu; cerita lain butuh kit bendanya sendiri).
@@ -26,7 +26,11 @@ Belum ditiru: latar buram (depth of field, terlalu berat untuk render CPU), tran
 - Latar hidup: `W.kupu`, `W.daunJatuh`, goyang pohon, awan berjalan.
 - Penanda: `S.label`, `S.angka`, `E.panah`, `E.sasaran(scene, camera, {di, dari, sampai, r})`.
 - Detail: `S.sisipan({t0, t1, tg, az, el, d, di:[x,y], r})` gelembung bulat dari kamera kedua. Arahkan kamera tegak ke muka benda dan cek dengan gambar uji.
-- Suasana: `S.rona({t0, t1, warna, kuat})` semburat panas, `S.kilat(t)` pergantian ke ruang diagram.
+- Suasana: `S.rona({t0, t1, warna, kuat})` semburat panas, `S.kilat(t)` kilatan singkat.
+- Transisi: `S.awan(t, {dur})` kamera terangkat, awan menutup layar, adegan baru muncul di baliknya. Pakai untuk ganti waktu atau tempat, dengan kunci kamera `cut: true` tepat di `t`. Jangan terlalu sering.
+- Latar buram: otomatis saat jarak kamera `d` di bawah ~3; paksa per kunci dengan `{buram: 0..1}` (`0` untuk ruang diagram).
+- Busana: `busana(S, tokoh, {celemek_kerja, celemek_masak, sarung, sarung_panas, kacamata, topeng_las, topi_koki: [[t0,t1],...], bukaTopeng})` dari `/engine/terang/busana.js`. Kaos polos tetap; perlengkapan mengikuti kegiatan di narasi (lepas sarung tangan kalau ceritanya jari melepuh). Celemek sengaja sebatas pinggul agar tidak menembus kaki saat jongkok.
+- Benda ambien (kupu-kupu, daun) dipasang dengan `S.pascaKamera(...)` supaya hilang bila mendekati lensa; benda kecil di depan lensa tampak seperti gumpalan datar.
 - Label dan sisipan tidak boleh menutupi subjek atau caption; cek dengan `render.py still`, lalu `periksa.py`.
 
 Alur render sama dengan biasa: `timeline` → `audio.py` → `periksa.py` → `video` (berulang) → `stitch`.

@@ -3,6 +3,7 @@
 // Seluruh keadaan adalah fungsi waktu, jadi render per potongan dan urutan acak menghasilkan gambar yang sama.
 import { THREE, V, clamp, lerp, smooth, smoother, ramp, backOut } from './bahan.js';
 import { potongTeks } from '../director.js';
+import { lensaBuram, lapisAwan } from './lensa.js';
 
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
 const polos = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '');
@@ -49,7 +50,7 @@ export async function mulai(story, words, ui, Wd, Ht) {
   { const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 p; void main(){ float y = p.y; vec3 c = y > 0. ? mix(vec3(.82,.9,1.), vec3(.25,.5,.95), y) : mix(vec3(.55,.6,.4), vec3(.2,.25,.12), -y); c += vec3(1.6,1.5,1.3) * pow(max(dot(p, normalize(vec3(.5,.7,.5))), 0.), 24.); gl_FragColor = vec4(c,1.); }' })));
     const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(es, .03).texture; pm.dispose(); scene.environmentIntensity = .55; }
 
-  const anim = [], akhir = [], dasar = new Map(), items = new Map(), people = new Map(), tokoh = [], kunci = [], label = [], angka = [], sfx = [], kilat = [], sisip = [], rona = [], siap = [];
+  const anim = [], akhir = [], pascaKamera = [], dasar = new Map(), items = new Map(), people = new Map(), tokoh = [], kunci = [], label = [], angka = [], sfx = [], kilat = [], sisip = [], rona = [], siap = [], awan = [];
   const catat = (o) => { if (!dasar.has(o)) dasar.set(o, { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible }); return o; };
   const waktu = (n, k = 0) => { const s = shots[n - 1]; const w = s.words[Math.min(k, s.words.length - 1)]; return w.s; };
 
@@ -59,6 +60,7 @@ export async function mulai(story, words, ui, Wd, Ht) {
     nama: (id, o) => (items.set(id, o), o),
     daftar: catat,
     anim: (fn) => anim.push(fn), akhir: (fn) => akhir.push(fn), tunggu: (p) => siap.push(p),
+    pascaKamera: (fn) => pascaKamera.push(fn), // fn(t, kamera) setelah kamera diposisikan
     // bagian datang merakit diri: terbang dari `dari` (offset), berputar, lalu mengunci dengan sedikit lewat batas
     muncul(o, t, { dari = [0, .7, 0], dur = .42, putar = [0, 0, 0], skala = .25, bunyi = null, keras = -12 } = {}) {
       catat(o);
@@ -83,6 +85,8 @@ export async function mulai(story, words, ui, Wd, Ht) {
     sisipan: (s) => sisip.push(s),
     // semburat warna sesaat (mis. merah saat panas)
     rona: (x) => rona.push(x),
+    // transisi menembus awan di waktu t: kamera terangkat, awan menutup layar, adegan baru muncul di baliknya
+    awan: (t, o = {}) => { awan.push({ t, dur: o.dur ?? .8 }); sfx.push({ n: 'whoosh', t: t - (o.dur ?? .8) * .45, gain: o.gain ?? -10 }); },
     tokoh(t) { tokoh.push(t); people.set(t.id, t.actor); siap.push(t.actor.ready); return t; },
   };
   await story.build(S);
@@ -127,6 +131,7 @@ export async function mulai(story, words, ui, Wd, Ht) {
     for (const tk of caps[i].kata) { const sp = document.createElement('span'); sp.textContent = tk; const w = warnaKata.get(polos(tk)); if (w) sp.className = 'c-' + w; ui.cap.append(sp, document.createTextNode(' ')); }
     ui.cap.style.fontSize = Wd * .056 * Math.min(1, 19 / caps[i].kata.join(' ').length) + 'px'; };
 
+  const lensa = lensaBuram(r, Wd, Ht), mega = lapisAwan(Wd, Ht); st.insertBefore(mega.kanvas, ui.cap);
   const D = { cur: { i: 0 }, stage: { camera }, curWorld: { items, people } };
   const pos = (k, t) => {
     const u = t - k.t, tg = typeof k.tg === 'function' ? k.tg(t) : V(...k.tg);
@@ -152,10 +157,13 @@ export async function mulai(story, words, ui, Wd, Ht) {
     for (const k of tokoh) k.update(t);
     for (const f of akhir) f(t);
     // kamera + sedikit napas tangan
-    const c = kameraDi(t); camera.fov = c.fov; camera.updateProjectionMatrix();
+    const c = kameraDi(t);
+    const terbang = mega.naik(t, awan); if (terbang) { c.tg = c.tg.clone(); c.tg.y += .55 * terbang; c.el += .3 * terbang; c.d *= 1 + .5 * terbang; }
+    camera.fov = c.fov; camera.updateProjectionMatrix();
     camera.position.set(c.tg.x + c.d * Math.cos(c.el) * Math.sin(c.az), c.tg.y + c.d * Math.sin(c.el), c.tg.z + c.d * Math.cos(c.el) * Math.cos(c.az));
     camera.position.x += Math.sin(t * 1.9) * .006 + Math.sin(t * 3.7) * .002; camera.position.y += Math.sin(t * 2.3 + 1) * .005;
     camera.lookAt(c.tg); camera.updateMatrixWorld(true);
+    for (const f of pascaKamera) f(t, camera);
     // bayangan matahari mengikuti area yang dilihat
     const sc = sun.shadow.camera, rad = clamp(c.d * 1.25, 2.4, 9); sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix();
     const langkah = rad * 2 / 1024; const px = Math.round(c.tg.x / langkah) * langkah, pz = Math.round(c.tg.z / langkah) * langkah;
@@ -191,7 +199,11 @@ export async function mulai(story, words, ui, Wd, Ht) {
     else {
       r.shadowMap.autoUpdate = true;
       if (aktif) { gambarSisipan(t, aktif); r.shadowMap.autoUpdate = false; }
-      r.render(scene, camera);
+      // latar buram hanya pada bidikan dekat; bisa dipaksa lewat kunci kamera { buram: 0..1 }
+      let i = 0; while (i + 1 < kunci.length && kunci[i + 1].t <= t) i++;
+      const kuat = kunci[i].buram ?? smooth(ramp(c.d, 3.25, 2.45));
+      lensa(scene, camera, camera.position.distanceTo(c.tg), kuat * (1 - terbang));
+      mega.gambar(t, awan);
     }
   };
   D.seek = seek;

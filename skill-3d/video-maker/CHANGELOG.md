@@ -1,5 +1,11 @@
 # Perubahan
 
+## v33 (latar buram, transisi awan, busana cerita)
+- Latar buram (depth of field) pada bidikan dekat (`engine/terang/lensa.js`).
+- `S.awan(t)`: transisi menembus awan.
+- Busana sesuai adegan (`engine/terang/busana.js`): celemek kerja dan masak, sarung tangan, kacamata pelindung, topeng las yang turun saat mengelas, topi koki.
+- Perbaikan: "gumpalan biru datar" di depan kamera ternyata kupu-kupu yang terlalu dekat lensa. Kupu-kupu kini bergambar sayap dan berbadan; kupu-kupu dan daun hilang bila mendekati kamera.
+
 ## v32 (gaya 'terang' mengikuti video contoh)
 - Mesin baru `engine/terang/`: dunia halaman, kamera satu take, benda merakit diri, label penunjuk, angka berjalan, diagram termometer, suasana sore, empat tokoh.
 - Dari analisis lima video contoh: latar selalu bergerak, penanda sasaran kuning, gelembung sisipan bulat, semburat panas, label memudar. Rincian di `references/gaya-terang.md`.

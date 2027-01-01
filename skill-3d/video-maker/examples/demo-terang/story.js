@@ -5,6 +5,7 @@ import * as W from '/engine/terang/dunia.js';
 import * as K from '/engine/terang/kit_pemanggang.js';
 import * as E from '/engine/terang/efek.js';
 import { buatTokoh } from '/engine/terang/tokoh.js';
+import { busana } from '/engine/terang/busana.js';
 
 const PI = Math.PI, R = K.R, PJ = K.PJ;
 const X2 = 2.2, X3 = 2.65; // posisi pemanggang setelah digeser / didorong
@@ -85,8 +86,8 @@ export default {
     // latar selalu hidup: pohon bergoyang, kupu-kupu, daun jatuh
     const pohonGoyang = scene.children.filter((o) => o.isGroup && o.children.some((c) => c.isInstancedMesh));
     S.anim((t) => pohonGoyang.forEach((g, i) => { g.rotation.z = Math.sin(t * 1.25 + i * 1.7) * .014; g.rotation.x = Math.sin(t * .9 + i) * .008; }));
-    S.anim(W.kupu(scene, [[-1.7, 1.05, -1.5, '#ffb02e'], [1.9, .8, -1.9, '#ffffff'], [3.2, 1.2, .4, '#ff7ab0'], [-2.6, .9, .9, '#7fd4ff']]));
-    S.anim(W.daunJatuh(scene));
+    S.pascaKamera(W.kupu(scene, [[-1.7, 1.05, -1.5, '#ffb02e'], [1.9, .8, -1.9, '#ffffff'], [3.2, 1.2, .4, '#ff7ab0'], [-2.6, .9, .9, '#7fd4ff']]));
+    S.pascaKamera(W.daunJatuh(scene));
     // sudut kerja: tumpukan papan dan drum bekas berkarat
     { const karat = new THREE.MeshStandardMaterial({ map: teksturCat('#9a5a34', { karat: 1, seed: 31 }), roughness: .7, metalness: .35 });
       const papan = new THREE.MeshStandardMaterial({ map: teksturKayu('#d9a05a', '#8a521f', 4), roughness: .8 });
@@ -570,7 +571,7 @@ export default {
       S.label({ t0: w(32, 4), t1: t0(33), teks: 'KUMPARAN LOGAM', di: [L0.x + .18, .68, .03], geser: [.06, .3] });
       S.label({ t0: w(32, 8) - .15, t1: t0(33), teks: 'JARUM', di: [L0.x + .09, 1.48, .22], geser: [.2, -.24] });
     }
-    S.kilat(t0(32), .9); S.kilat(t0(33), .9); S.sfx('whoosh', t0(32) - .05, -10); S.sfx('whoosh', t0(33) - .05, -10);
+    S.awan(t0(32), { dur: .62 }); S.awan(t0(33), { dur: .62 });
 
     // ---------------- 33-34. atur ventilasi
     budi.ke(t0(32), t0(32) + 1.6, X3 + .6, .8).ke(t0(32) + 1.6, t0(32) + 2.4, X3 - .9, .76).ke(t0(32) + 2.4, t0(33) - .2, X3 - .95, .02, 92);
@@ -605,6 +606,25 @@ export default {
     S.anim(E.asap(scene, { asal: V(DX + .39, .92, 0), kuat: (t) => ramp(t, w(36, 9), w(36, 10)), n: 10, tinggi: .8, ukuran: .28, warna: '#9ed64a', gelap: .75 }));
     S.label({ t0: w(36, 5), t1: T + 1, teks: 'GALVANIS', warna: 'bahaya', di: [DX - .39, .9, 0], geser: [-.02, -.3] });
     S.label({ t0: w(36, 9), t1: T + 1, teks: 'BEKAS KIMIA', warna: 'bahaya', di: [DX + .39, .9, 0], geser: [.02, -.46] });
+
+    // ================================================================ transisi awan: pergantian waktu dan tempat
+    S.awan(t0(29)); S.awan(t0(36));
+
+    // ================================================================ busana sesuai cerita (kaos polos tetap)
+    const ujung = 1e9, masak = [[t0(20), t0(21)], [t0(26), t0(27)], [t0(29), t0(31)], [t0(32), t0(36)]];
+    const kerja = [[0, t0(20)], [t0(21), t0(26)], [t0(27), t0(29)], [t0(31), t0(32)], [t0(36), ujung]];
+    const las9 = [t0(9), t1(9)], las21 = [t0(21), s1 + .25];
+    const buka = (t) => 1 - Math.max(smooth(ramp(t, t0(9) + .45, t0(9) + .8)) * (1 - smooth(ramp(t, t1(9) - .25, t1(9) - .02))), smooth(ramp(t, s0 - .35, s0 - .05)) * (1 - smooth(ramp(t, s1, s1 + .2))));
+    busana(S, budi, {
+      celemek_kerja: kerja, celemek_masak: masak, topi_koki: masak,
+      sarung: [[0, t0(11)], [t0(14), t0(20)], [t0(21), t0(26)], [t0(27), t0(29)], [t0(31), t0(32)], [t0(36), ujung]],
+      sarung_panas: [[t0(33), t0(35)]],
+      kacamata: [[t0(3) - .1, t1(3)], [t0(6), t0(8)], [t0(15), t0(16)], [t0(18), t0(19)], [t0(31), t0(32)], [t0(36), ujung]],
+      topeng_las: [las9, las21], bukaTopeng: buka,
+    });
+    for (const o of [tia, dedi, sari]) busana(S, o, { sarung: [[t0(23), t0(24) + 2]] });
+    // kilau kecil saat ganti perlengkapan di layar
+    for (const t of [t0(20), t0(21), t0(26), t0(27), t0(31)]) { sinar(() => budi.actor.head.getWorldPosition(V()).add(V(0, -.35, .12)), t + .02, .65); S.sfx('ui_pop/blip', t + .02, -16); }
 
     // ================================================================ penanda sasaran, gelembung sisipan, semburat panas
     const bidik = (di, dari, sampai, r) => S.anim(E.sasaran(scene, S.camera, { di, dari, sampai, r }));
@@ -669,14 +689,14 @@ export default {
     kam(t0(26), [X3 - .42, .9, .4], 2, 15, 3.4, { m: 1.0 });
     kam(t0(27), [X3 - .05, .68, .4], 28, 20, 2.8, { m: 1.0 });
     kam(t0(28), [X3 - .3, .86, .42], -4, 22, 3.1, { m: .9 });
-    kam(t0(29), [X3 - .05, .98, 0], 18, 17, 3.3, { m: 1.0 });
+    kam(t0(29), [X3 - .05, .98, 0], 18, 17, 3.3, { cut: true });
     kam(t0(30), [X3, .84, 1.72], 2, 32, 2.5, { m: 1.1, daz: 1 });
     kam(t0(31), [X3 + .2, 1.08, .2], 32, 24, 2.7, { m: 1.1 });
     kam(w(31, 6) - .2, [X3 + .12, 1.06, .16], 16, 30, 1.7, { m: .9 });
-    kam(t0(32), [L0.x, .98, 0], -10, 5, 3.0, { cut: true, daz: 5, dorong: .02, fov: 40 });
+    kam(t0(32), [L0.x, .98, 0], -10, 5, 3.0, { buram: 0, cut: true, daz: 5, dorong: .02, fov: 40 });
     kam(t0(33), [X3 - .48, .72, .02], -64, 12, 2.3, { cut: true });
     kam(t0(34), [X3 - .48, .72, .02], -56, 15, 2.1, { m: .6 });
     kam(t0(35), [X3 + .12, 1.06, .14], 18, 32, 1.35, { m: 1.0 });
-    kam(t0(36), [DX, .66, -.1], 6, 13, 4.1, { m: 1.4, dorong: .02 });
+    kam(t0(36), [DX, .66, -.1], 6, 13, 4.1, { cut: true, dorong: .02 });
   },
 };

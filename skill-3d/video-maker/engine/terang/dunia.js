@@ -157,17 +157,31 @@ export function lantaiBatu(scene, cx, cz, nx, nz, s = .46) {
 // -------------------------------------------------- gerak latar: tidak boleh ada bingkai yang benar-benar diam
 // Semua fungsi waktu murni. Kembalikan fn(t) untuk S.anim.
 export function kupu(scene, titik, seed = 12) {
-  const r = rng(seed), bentuk = new THREE.Shape(); bentuk.moveTo(0, 0); bentuk.bezierCurveTo(.02, .075, .095, .08, .085, .02); bentuk.bezierCurveTo(.08, -.012, .075, -.06, .02, -.045); bentuk.lineTo(0, 0);
-  const geo = new THREE.ShapeGeometry(bentuk, 6); geo.rotateX(-Math.PI / 2);
+  const r = rng(seed);
+  // sayap bergambar (tepi gelap + bintik) dan badan, supaya terbaca sebagai kupu-kupu, bukan gumpalan warna
+  const sayap = (warna) => kanvas(128, 128, (g) => {
+    g.clearRect(0, 0, 128, 128);
+    const bentuk = () => { g.beginPath(); g.moveTo(4, 62); g.bezierCurveTo(14, 2, 112, -6, 118, 40); g.bezierCurveTo(120, 60, 78, 66, 62, 68); g.bezierCurveTo(112, 76, 104, 126, 66, 122); g.bezierCurveTo(34, 118, 14, 90, 4, 68); g.closePath(); };
+    bentuk(); g.fillStyle = warna; g.fill(); g.lineWidth = 11; g.strokeStyle = '#2a1c14'; g.stroke();
+    g.lineWidth = 3; g.beginPath(); for (const [x, y] of [[96, 24], [104, 48], [86, 104], [60, 110]]) { g.moveTo(8, 65); g.lineTo(x, y); } g.stroke();
+    g.fillStyle = '#fff'; for (const [x, y, rr] of [[98, 30, 7], [100, 50, 5], [76, 106, 6], [54, 108, 4]]) { g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.fill(); }
+  });
+  const geo = new THREE.PlaneGeometry(.1, .1); geo.rotateX(-Math.PI / 2); geo.translate(.05, 0, 0);
+  const badan = new THREE.CapsuleGeometry(.006, .052, 3, 8); badan.rotateX(Math.PI / 2);
+  const mBadan = new THREE.MeshBasicMaterial({ color: '#2a1c14' });
   const daftar = titik.map(([x, y, z, warna]) => {
-    const g = grup(scene, x, y, z), m = new THREE.MeshBasicMaterial({ color: warna, side: THREE.DoubleSide, toneMapped: false });
-    const ka = new THREE.Mesh(geo, m), ki = new THREE.Mesh(geo, m); ki.scale.x = -1; g.add(ka, ki);
+    const g = grup(scene, x, y, z), m = new THREE.MeshBasicMaterial({ map: sayap(warna), side: THREE.DoubleSide, alphaTest: .5 });
+    const ka = new THREE.Mesh(geo, m), ki = new THREE.Mesh(geo, m); ki.scale.x = -1; g.add(ka, ki, new THREE.Mesh(badan, mBadan));
     return { g, ka, ki, x, y, z, f: r() * 6.28 };
   });
-  return (t) => daftar.forEach((k) => {
+  const p = V();
+  // dipanggil setelah kamera diposisikan: kupu-kupu yang dekat lensa mengecil lalu hilang (tidak pernah menutupi gambar)
+  return (t, kamera) => daftar.forEach((k) => {
     const a = t * .55 + k.f, px = k.x + Math.sin(a) * .7 + Math.sin(a * 2.3) * .2, pz = k.z + Math.cos(a * .8) * .6;
     k.g.position.set(px, k.y + Math.sin(a * 3.1) * .14, pz); k.g.rotation.y = Math.atan2(Math.cos(a) * .7, -Math.sin(a * .8) * .48);
     const kepak = Math.sin(t * 17 + k.f) * 1.05; k.ka.rotation.z = kepak; k.ki.rotation.z = -kepak;
+    const jauh = kamera ? clamp((p.copy(k.g.position).distanceTo(kamera.position) - 3.2) / 1.2, 0, 1) : 1;
+    k.g.visible = jauh > .02; k.g.scale.setScalar(jauh);
   });
 }
 export function daunJatuh(scene, n = 16, seed = 14) {
@@ -176,9 +190,11 @@ export function daunJatuh(scene, n = 16, seed = 14) {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ['#8fd14f', '#e8c14a', '#6fbf4a'][i % 3], side: THREE.DoubleSide })); scene.add(m);
     return { m, x: r.range(-2.6, 3.6), z: r.range(-2.4, .4), f: r(), v: r.range(.07, .13) };
   });
-  return (t) => daftar.forEach((d, i) => {
+  return (t, kamera) => daftar.forEach((d, i) => {
     const u = (d.f + t * d.v) % 1;
     d.m.position.set(d.x + Math.sin(t * 1.4 + i) * .16 + u * .5, 2.5 * (1 - u) + .03, d.z + Math.cos(t * 1.1 + i) * .1);
     d.m.rotation.set(t * 2.2 + i, t * 1.3, Math.sin(t * 3 + i));
+    // daun di depan lensa disembunyikan
+    const jauh = kamera ? clamp((d.m.position.distanceTo(kamera.position) - 2.2) / .8, 0, 1) : 1; d.m.visible = jauh > .02; d.m.scale.setScalar(jauh);
   });
 }
