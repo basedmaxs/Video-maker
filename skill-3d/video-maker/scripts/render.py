@@ -81,7 +81,8 @@ def cmd_video(a):
     out = os.path.join(a.proj, 'build', f'seg_{a.w}_{a.fps}'); os.makedirs(out, exist_ok=True)
     # sidik jari: potongan lama dibuang bila cerita, kata, suara, atau mesin berubah
     import hashlib; hh = hashlib.sha1(); eng = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'engine')
-    for d, names in ((a.proj, ('story.js', 'words.json', 'env.json')), (eng, sorted(os.listdir(eng)))):
+    mesin = sorted(os.path.relpath(os.path.join(akar, nm), eng) for akar, _, files in os.walk(eng) for nm in files)  # termasuk engine/terang/
+    for d, names in ((a.proj, ('story.js', 'words.json', 'env.json')), (eng, mesin)):
         for nm in names:
             fp = os.path.join(d, nm)
             if os.path.isfile(fp): hh.update(nm.encode()); hh.update(open(fp, 'rb').read())

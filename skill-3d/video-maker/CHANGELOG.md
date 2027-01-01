@@ -1,5 +1,13 @@
 # Perubahan
 
+## v32 (gaya 'terang' mengikuti video contoh)
+- Mesin baru `engine/terang/`: dunia halaman, kamera satu take, benda merakit diri, label penunjuk, angka berjalan, diagram termometer, suasana sore, empat tokoh.
+- Dari analisis lima video contoh: latar selalu bergerak, penanda sasaran kuning, gelembung sisipan bulat, semburat panas, label memudar. Rincian di `references/gaya-terang.md`.
+- Termometer tutup kini menghadap keluar, tidak tenggelam ke drum.
+- `render.py video` ikut memeriksa perubahan di subfolder mesin (potongan lama tidak terpakai lagi diam-diam).
+- `periksa.py` tidak menggambar saat hanya butuh keadaan adegan (jauh lebih cepat).
+- Contoh `examples/demo-terang/`.
+
 ## v31 (periksa otomatis sebelum render)
 - `scripts/periksa.py`: menjalankan seluruh linimasa tanpa membuat video dan melaporkan loncatan kamera/benda, kedipan, teks bermasalah, tangan melayang, subjek terlalu jauh, gambar diam, hasil yang tidak deterministik, dan suara di luar batas. Idenya meniru pemeriksaan pra-render di Bloodshot; kodenya ditulis sendiri.
 - Pada demo versi lama ia menangkap tangan melayang 5-7 cm, teks tanpa garis tepi, dan subjek hanya 3-6% layar; pada v30: 0 galat, 2 peringatan.

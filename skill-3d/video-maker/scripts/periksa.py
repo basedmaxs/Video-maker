@@ -25,6 +25,7 @@ AMBANG = dict(kamera_m=.22, kamera_derajat=7.0, orang_m=.22, benda_m=.5, tangan_
 
 KUMPUL = r'''async ([dari, sampai, fps]) => {
   const D = window.api.D, THREE = await import('three'), out = [];
+  window.__tanpaGambar = true;
   const V = () => new THREE.Vector3(), kotak = new THREE.Box3();
   const st = document.getElementById('st').getBoundingClientRect(), Wd = st.width, Ht = st.height;
   const rel = (r) => [(r.left - st.left) / Wd, (r.top - st.top) / Ht, (r.right - st.left) / Wd, (r.bottom - st.top) / Ht];
@@ -61,6 +62,7 @@ KUMPUL = r'''async ([dari, sampai, fps]) => {
       r.gaya = [...document.querySelectorAll('#cap span, #hud > *')].filter((e) => e.offsetWidth).map((e) => { const c = getComputedStyle(e); return { fill: c.color, garis: c.webkitTextStrokeColor, tebal: parseFloat(c.webkitTextStrokeWidth) || 0, px: parseFloat(c.fontSize) / Wd, jenis: e.parentElement.id }; }); }
     out.push(r);
   }
+  window.__tanpaGambar = false;
   return out;
 }'''
 

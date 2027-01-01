@@ -15,7 +15,7 @@ import { clamp, lerp, smooth, easeOut, backOut, rad } from './util.js';
 const norm = (s) => (s || '').trim().split(/\s+/).filter(Boolean);
 // teks kata: satu baris, paling banyak 3 kata sekali tampil (v23)
 const KATA_MAKS = 3, HURUF_MAKS = 17;
-function potongTeks(toks) { // -> [{a, b}] (indeks kata a..b-1); tidak melewati tanda baca, panjang potongan diratakan
+export function potongTeks(toks) { // -> [{a, b}] (indeks kata a..b-1); tidak melewati tanda baca, panjang potongan diratakan
   const out = [];
   for (let a = 0, i = 0; i < toks.length; i++) {
     if (i < toks.length - 1 && !/[.,!?:;]$/.test(toks[i])) continue;

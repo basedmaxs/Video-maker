@@ -3,11 +3,14 @@ name: video-maker
 description: Buat video animasi 3D low-poly vertikal 9:16 (YouTube Shorts / TikTok / Reels) bergaya cerita-penjelas ala kanal "Kira" - tokoh 3D semi-realistis modern (Microsoft Rocketbox: 115 manusia + 25 hewan berangka, bahan PBR, cahaya potret) dengan ekspresi wajah & sinkron bibir, dunia 3D low-poly, satu shot kamera dinamis per frasa narasi, teks piksel di tengah layar, label penjelas, efek, musik mengikuti cerita dan SFX dari earshot (tanpa kredit). Masukannya naskah + rekaman suara pengguna; keluarannya MP4 1080x1920. Gunakan saat pengguna minta video animasi 3D, video penjelas/explainer, cerita animasi, shorts dari naskah, "buat video seperti ini", animasi dari voiceover/suara saya, atau memperbaiki hasil animasi yang jelek/sulit dimengerti.
 ---
 
-# video-maker (v10) — video penjelas 3D, satu gambar untuk setiap frasa
+# video-maker (v32) — video penjelas 3D, satu gambar untuk setiap frasa
 
 Gaya acuan: cerita-penjelas 3D low-poly (kamera selalu dekat pada hal yang sedang diucapkan, ganti shot tiap 1,5–3 dtk, teks piksel oranye di tengah, label penjelas, efek).
 Semua dirender dari kode (three.js di Chromium tanpa GPU) → tidak ada aset berlisensi yang harus dikreditkan, selain yang tertera di `assets/models/LICENSES.md` (Rocketbox MIT, Kenney CC0).
 Aturan lama (kartu 2D, diorama PBR, dsb.) **tidak berlaku**; semuanya diganti oleh dokumen ini.
+
+## Gaya 'terang' (v32, dipilih untuk video penjelas "cara membuat")
+Pengguna mengirim contoh kanal "Easy Explainer" dan meminta gaya itu diikuti: dunia terang, kamera satu take yang tidak pernah diam, benda merakit sendiri, label dan angka, gelembung sisipan, caption kecil. Untuk permintaan seperti itu baca `references/gaya-terang.md` dan pakai `story.style: 'terang'`; aturan shot/teks di bawah berlaku untuk gaya lama. Aturan pengguna yang tetap berlaku: caption satu baris maks 3 kata, alat berfisika wajar, bunyi tanpa kredit.
 
 ## Alur kerja (ikuti berurutan)
 `S` = folder skill ini. `P` = folder proyek (mis. `/mnt/user-data/outputs/proyek-x`). Skill bisa read-only; semua keluaran ke `P`.

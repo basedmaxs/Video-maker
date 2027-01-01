@@ -4,6 +4,9 @@
 @font-face{font-family:Silkscreen;font-weight:700;src:url(/assets/fonts/silkscreen-latin-700-normal.woff2)}
 @font-face{font-family:Silkscreen;font-weight:400;src:url(/assets/fonts/silkscreen-latin-400-normal.woff2)}
 @font-face{font-family:Lilita;src:url(/assets/fonts/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:600;src:url(/assets/fonts/poppins-latin-600-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:700;src:url(/assets/fonts/poppins-latin-700-normal.woff2)}
+@font-face{font-family:Poppins;font-weight:800;src:url(/assets/fonts/poppins-latin-800-normal.woff2)}
 @font-face{font-family:PS2P;src:url(/assets/fonts/press-start-2p-latin-400-normal.woff2)}
 html,body{margin:0;background:#000;overflow:hidden}
 #st{position:relative;overflow:hidden;background:#000}
@@ -23,6 +26,19 @@ html,body{margin:0;background:#000;overflow:hidden}
 #frame::before,#frame::after,#frame i,#frame b{content:"";position:absolute;width:12%;height:7%;border:.45em solid rgba(255,255,255,.9)}
 #frame::before{left:0;top:0;border-right:0;border-bottom:0}#frame::after{right:0;top:0;border-left:0;border-bottom:0}
 #frame i{left:0;bottom:0;border-right:0;border-top:0}#frame b{right:0;bottom:0;border-left:0;border-top:0}
+.terang #vig{background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 66%,rgba(0,0,0,.2) 100%)}
+.terang #cap{top:70%;font-family:Poppins,sans-serif;font-weight:700;text-transform:none;letter-spacing:0;line-height:1.3}
+.terang #cap span{margin:0 .12em;-webkit-text-stroke:.19em #10151f;text-shadow:0 .09em 0 #10151f,0 .1em .25em rgba(0,0,0,.45);transform:none}
+.terang #cap span.c-kuning{color:#ffd92e}.terang #cap span.c-air{color:#53dcff}.terang #cap span.c-panas{color:#ff8a2b}.terang #cap span.c-bahaya{color:#ff5148}.terang #cap span.c-hijau{color:#8ef05a}
+.terang .hudt.ang{top:11%;font-family:Poppins,sans-serif;font-weight:800;-webkit-text-stroke:.14em #10151f;text-shadow:0 .08em 0 #10151f}
+.terang .hudt.ang.panas{color:#ff8a2b}.terang .hudt.ang.air{color:#53dcff}
+.lab2{position:absolute;font-family:Poppins,sans-serif;background:rgba(14,22,38,.94);color:#fff;border-radius:.55em;padding:.34em .8em .38em;text-align:center;white-space:nowrap;box-shadow:0 .2em .6em rgba(0,0,0,.35);line-height:1.2}
+.lab2 small{display:block;font-weight:600;font-size:.74em;letter-spacing:.09em;opacity:.8}.lab2 b{display:block;font-weight:800;color:#ffd92e}
+.lab2.air b{color:#53dcff}.lab2.panas b{color:#ff8a2b}.lab2.bahaya b{color:#ff5148}.lab2.hijau b{color:#8ef05a}
+.lab2.besar b{font-size:2.2em;line-height:1}
+.sisip{position:absolute;border-radius:50%;box-shadow:0 0 0 .012em #10151f,0 .3em 1em rgba(0,0,0,.45);outline:5px solid #ffd92e;outline-offset:-2px}
+#garis>div{position:absolute}#garis .gr{height:.22em;background:#fff;transform-origin:0 50%;box-shadow:0 0 .25em rgba(0,0,0,.6);margin-top:-.11em}
+#garis .tk{width:.9em;height:.9em;margin:-.45em 0 0 -.45em;border-radius:50%;background:#ffd92e;border:.2em solid #10151f;box-sizing:border-box}
 </style></head><body>
 <div id="st"><canvas id="cv"></canvas><div id="vig"></div><div id="frame"><i></i><b></b></div><div id="labels" style="inset:0"></div><div id="hud" style="inset:0"></div><div id="cap"></div><div id="flash"></div><div id="scan" style="inset:0;display:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,rgba(0,0,0,0) 1px,rgba(0,0,0,0) 3px)"></div></div>
 <script type="module">
@@ -35,6 +51,7 @@ window.api = { ready: false };
   await Promise.all([document.fonts.load('700 40px Silkscreen'), document.fonts.load('400 40px Silkscreen'), document.fonts.load('40px PS2P'), document.fonts.load('40px Lilita')]);
   const story = (await import(q.get('story'))).default; const words = await (await fetch(q.get('words'))).json(); let venv = null; try { const r = await fetch(q.get('words').replace(/[^/]*$/, 'env.json')); if (r.ok) venv = await r.json(); } catch (e) {}
   const ui = { canvas: document.getElementById('cv'), cap: document.getElementById('cap'), flash: document.getElementById('flash'), labels: document.getElementById('labels'), hud: document.getElementById('hud'), frame: document.getElementById('frame') };
+  if (story.style === 'terang') { const m = await import('./terang/main.js'); await m.mulai(story, words, ui, Wd, Ht); return; }
   const D = new Director(ui.canvas, ui, Wd, Ht, story.style); D.voiceEnv = venv; D.load(story, words); await D.buildAll(); if (D.stage.ps2?.scan) document.getElementById('scan').style.display = 'block';
   window.api = { ready: true, D, seek: (t) => D.seek(t), duration: D.duration, fps: D.fps, shots: D.shots.map((s) => ({ i: s.i, t0: s.t0, t1: s.t1, say: s.say, sfx: s.sfx || [], set: s.set })), alatSfx: () => D.alatSfx(), check: (i, k) => { const s = D.shots[i]; return D.checkShot(s, k); }, err: null };
 })().catch((e) => { window.api = { ready: false, err: String(e.stack || e) }; console.error(e); });
